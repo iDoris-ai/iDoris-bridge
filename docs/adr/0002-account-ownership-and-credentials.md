@@ -11,6 +11,8 @@ Small businesses need their own official storefront identity, customer relations
 
 Each organization owns its SNS Official Account/Bot/Business Number. Use LINE OA Messaging API manual-assisted binding (mode B) first; prepare an optional qualifying Module Channel OAuth mode C without promising availability in Thailand. Use BotFather first for Telegram, with user-owned Managed Bot workflow as an optional improvement. Explicit owner approval and ability to revoke are mandatory.
 
+*2026-12-08: this applies to customer-owned forms O and L. The shared iDoris OA (form S) is owned by iDoris; see [ADR-0007](0007-shared-idoris-oa.md).*
+
 Incoming Webhook verification secrets may need to reside in a restricted Relay Secrets Store. Outbound Bot Access Tokens should by default stay in the customer's OS credential store and be used by Connector, with Relay sending only as a separately authorized exception. No personal LINE/Telegram login passwords or OTP harvesting.
 
 ## Consequences

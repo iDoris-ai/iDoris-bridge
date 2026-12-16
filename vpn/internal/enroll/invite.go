@@ -276,15 +276,27 @@ func writeInPlace(path string, data []byte) error {
 	return nil
 }
 
+// writeBak stores the previous bytes at path. They go to a new file created
+// exclusively in the same directory (random name, mode 0600, never an
+// existing file or a link). That fd is fchmod'd, fchown'd, and fsynced, then
+// renamed over path. rename replaces a symlink or hard link at path and does
+// not open it. The directory is fsynced after the rename, before the caller
+// truncates the live config.
 func writeBak(path string, data []byte, mode os.FileMode, cfgPath string, st os.FileInfo) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode) //nolint:gosec // backup beside the canonical config
+	dir := filepath.Dir(path)
+	f, err := os.CreateTemp(dir, "."+filepath.Base(path)+".*") //nolint:gosec // G304: temp sits beside the canonical config
 	if err != nil {
 		return err
 	}
+	name := f.Name()
+	remove := true
+	defer func() {
+		if remove {
+			_ = os.Remove(name) //nolint:gosec // G703: name was just created by CreateTemp
+		}
+	}()
 	_, werr := f.Write(data)
 	if werr == nil {
-		// Mode on OpenFile applies only when the file is created. An existing
-		// .bak would otherwise keep a looser mode forever.
 		werr = f.Chmod(mode)
 	}
 	if werr == nil {
@@ -299,6 +311,31 @@ func writeBak(path string, data []byte, mode os.FileMode, cfgPath string, st os.
 	cerr := f.Close()
 	if werr != nil {
 		return werr
+	}
+	if cerr != nil {
+		return cerr
+	}
+	if err := os.Rename(name, path); err != nil { //nolint:gosec // G703: both names are inside the config directory
+		return err
+	}
+	remove = false
+	return syncDir(dir)
+}
+
+// syncDir makes the backup's directory entry durable. Windows has no
+// directory fsync that enroll can rely on; the file fsync above still runs.
+func syncDir(dir string) error {
+	if runtime.GOOS == "windows" {
+		return nil
+	}
+	d, err := os.Open(dir) //nolint:gosec // G304: directory of the resolved config path
+	if err != nil {
+		return err
+	}
+	err = d.Sync()
+	cerr := d.Close()
+	if err != nil {
+		return err
 	}
 	return cerr
 }

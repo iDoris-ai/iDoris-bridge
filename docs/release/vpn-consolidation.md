@@ -40,6 +40,20 @@ Each coverage record includes base SHA, reviewed head SHA, path scope, external 
 - Advertised platform installation, upgrade and rollback behavior has real-platform evidence, or the release scope explicitly excludes unverified support.
 - Tag/release publication happens only after the accepted commit is fixed and artifacts/checksums are verified.
 
+## Platform scope of this release
+
+Owner decision, 2026-12-16. The acceptance gate asks for real-platform evidence or an explicit exclusion. This release takes the exclusion for two platforms.
+
+| Platform and install form | In this release |
+| --- | --- |
+| Linux, user service and `--system` service | Supported. The systemd evidence is the container run recorded in [docs/14](../14-VPN-OPERATIONS.md). |
+| Linux gateway | Supported. Docker evidence is in [docs/16](../16-VPN-JOIN-AND-GATEWAY-WIZARD.md). |
+| macOS, `idoris-vpnd run` and the user LaunchAgent | Supported. |
+| macOS, `--system` LaunchDaemon | **Not covered.** The code ships, but install, upgrade and rollback were never run on a real machine. |
+| Windows, every form | **Not covered.** Binaries are built and compile-checked only. Service install, the ProgramData ACL handling, `icacls`, `schtasks` and file locking were never run on Windows. |
+
+Findings that only concern the two excluded rows (the default ProgramData ACL behaviour in NEW-1, LaunchDaemon evidence, X-6) do not block this release. They stay open for the release that adds those platforms. Code fixes in those areas are still reviewed as usual.
+
 ## Operating constraints
 
 Use standard/default service only; Fast/priority forbidden. Preserve paused jobs and active worker ownership. Remote PR-Daemon is authoritative; do not start a local reviewer/watcher. Any newly configured status/CI/review poll uses 5 minutes. Unchanged polls do not rerun tests or spawn workers.

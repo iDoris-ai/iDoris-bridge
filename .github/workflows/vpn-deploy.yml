@@ -28,6 +28,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # test_r5o_enroll_meta.sh cross-builds idoris-vpn-enroll with go.
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: vpn/go.mod
+          cache-dependency-path: vpn/go.sum
       - name: Install shellcheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
       - name: shellcheck
@@ -49,7 +54,13 @@ jobs:
             deploy/vpn/test/test_r5o_enroll_meta.sh \
             deploy/vpn/test/test_r5o_runtime_id.sh \
             deploy/vpn/test/test_r6o_sidecar_snapshot.sh \
-            deploy/vpn/test/test_r6o_fixture_owner.sh
+            deploy/vpn/test/test_r6o_fixture_owner.sh \
+            deploy/vpn/test/test_allow_empty.sh \
+            deploy/vpn/test/test_compose_env.sh \
+            deploy/vpn/test/test_headplane_port.sh \
+            deploy/vpn/test/test_lock_owner.sh \
+            deploy/vpn/test/test_sidecar_archive_errors.sh \
+            deploy/vpn/test/test_sidecar_identity.sh
           shellcheck -s sh \
             deploy/vpn/tailnet-admin/entrypoint.sh \
             deploy/vpn/test/tailnet-entrypoint.sh
@@ -57,6 +68,29 @@ jobs:
         run: |
           python3 -m py_compile deploy/vpn/policy.py deploy/vpn/bundle.py deploy/vpn/test/test_policy.py deploy/vpn/test/test_bundle.py
           python3 -m unittest discover -s deploy/vpn/test -p 'test_*.py' -v
+      - name: Deploy shell tests
+        # Runs every deploy/vpn/test/test_*.sh so a new test is picked up
+        # without editing this file. Several use Docker (present on
+        # ubuntu-latest) and test_r5o_enroll_meta.sh uses go (setup-go above).
+        # Skip-list: names that need something the hosted runner lacks.
+        # Currently empty; add "name.sh" with the reason when one is needed.
+        run: |
+          skip=()
+          fail=0
+          for t in deploy/vpn/test/test_*.sh; do
+            name="$(basename "$t")"
+            if [[ " ${skip[*]} " == *" $name "* ]]; then
+              echo "::notice::skipping $name"
+              continue
+            fi
+            echo "::group::$name"
+            if ! bash "$t"; then
+              echo "::error::$name failed"
+              fail=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$fail"
       - name: Compose config
         working-directory: deploy/vpn
         env:

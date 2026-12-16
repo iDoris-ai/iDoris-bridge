@@ -1,0 +1,1238 @@
+{
+  "schema": "idoris-bridge-release-review/v1",
+  "version": 1,
+  "repo": "iDoris-ai/iDoris-bridge",
+  "release_pr": 188,
+  "base_sha": "fe13b0ef2fd0d009fae6d296a5c6a4cb89e66059",
+  "source_sha": "528e1990dace6815be4e7eef06283a2d084d3fe0",
+  "source_tree": "e5e39fe50fed725619a8b85d49c18bf7b0b41de3",
+  "candidate_sha": "36b14b0182bb00327d857b28c5d0ccea76876ed3",
+  "candidate_tree": "1d0573f3cbe0911c237034f31aebdc8f004fb466",
+  "main_sha": "77caffc0f6e5eedb1526a28685d3156b45c4c48e",
+  "main_merge_base_sha": "d21d292c53f84993e2e03a4f49fb1d68af768005",
+  "manifest_refreshed": "2026-12-16",
+  "candidate_ref": "release/vpn-consolidated-20261102",
+  "binding": "The review-start PR comment pins the manifest commit, full candidate SHA and tree. Never interpret source_sha as approval of a later candidate. candidate_sha/candidate_tree is the head this refresh was generated for; a later candidate head needs another refresh.",
+  "review_protocol": "Scoped final-candidate audit authorized 2026-11-02; module COMMENT evidence followed by independent whole-PR verdict. Not DevLoop aggregation-only approval.",
+  "path_count": 286,
+  "source_path_count": 289,
+  "modules": [
+    {
+      "id": "enrollment-credentials",
+      "title": "Enrollment and credentials",
+      "primary_paths": [
+        "deploy/vpn/enroll/.gitignore",
+        "deploy/vpn/enroll/Dockerfile",
+        "deploy/vpn/enroll/config.example.json",
+        "deploy/vpn/enroll_lock.py",
+        "deploy/vpn/test/credentials.sh",
+        "deploy/vpn/test/lock_owner_inner.py",
+        "deploy/vpn/test/test_allow_empty.sh",
+        "deploy/vpn/test/test_enroll_lock.py",
+        "deploy/vpn/test/test_lock_owner.sh",
+        "vpn/cmd/idoris-vpn-enroll/main.go",
+        "vpn/cmd/idoris-vpn-enroll/main_test.go",
+        "vpn/cmd/idoris-vpn-enroll/signal_other.go",
+        "vpn/cmd/idoris-vpn-enroll/signal_unix.go",
+        "vpn/integration/r5lead_expire_test.go",
+        "vpn/integration/r5o_owner_test.go",
+        "vpn/internal/enroll/client.go",
+        "vpn/internal/enroll/configlock.go",
+        "vpn/internal/enroll/configlock_readonly_test.go",
+        "vpn/internal/enroll/configlock_unix.go",
+        "vpn/internal/enroll/configlock_unix_test.go",
+        "vpn/internal/enroll/configlock_windows.go",
+        "vpn/internal/enroll/credential.go",
+        "vpn/internal/enroll/credential_test.go",
+        "vpn/internal/enroll/durability_test.go",
+        "vpn/internal/enroll/invite.go",
+        "vpn/internal/enroll/invite_test.go",
+        "vpn/internal/enroll/owner_unix.go",
+        "vpn/internal/enroll/owner_windows.go",
+        "vpn/internal/enroll/r4o_cutoff_test.go",
+        "vpn/internal/enroll/r4o_lock_test.go",
+        "vpn/internal/enroll/r5o_owner_unix_test.go",
+        "vpn/internal/enroll/readyz.go",
+        "vpn/internal/enroll/readyz_cache_test.go",
+        "vpn/internal/enroll/readyz_test.go",
+        "vpn/internal/enroll/redirect.go",
+        "vpn/internal/enroll/redirect_test.go",
+        "vpn/internal/enroll/regress_test.go",
+        "vpn/internal/enroll/regress_unix_test.go",
+        "vpn/internal/enroll/revoke_empty_test.go",
+        "vpn/internal/enroll/server.go",
+        "vpn/internal/enroll/server_limit.go",
+        "vpn/internal/enroll/server_limit_test.go",
+        "vpn/internal/enroll/server_recheck_test.go",
+        "vpn/internal/enroll/server_test.go",
+        "vpn/internal/headscale/apikey.go",
+        "vpn/internal/headscale/apikey_test.go",
+        "vpn/internal/headscale/client.go",
+        "vpn/internal/headscale/client_test.go",
+        "vpn/internal/headscale/redirect_test.go"
+      ],
+      "suggested_checks": [
+        "cd vpn && go test -race -count=1 ./internal/enroll/ ./internal/headscale/ ./cmd/idoris-vpn-enroll/",
+        "cd vpn && go test -tags integration -count=1 -timeout 15m -run \"TestR5OConfigOwner|TestR5LeadExpirePreAuthKeyAgainstHeadscale\" ./integration/"
+      ],
+      "review_status": "pending",
+      "evidence": [
+        {
+          "kind": "scope report",
+          "reviewer": "clestons",
+          "verdict": "COMMENTED",
+          "reviewed_sha": "0d67e5e27afb664d950f7d143320462c67c5e286",
+          "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/188#pullrequestreview-5731521923",
+          "coverage": "PARTIAL: 50 paths; fully read 21, partly read 6, not read 23. Prior findings not mapped one by one."
+        },
+        {
+          "kind": "focused fix reviews",
+          "reviewer": "clestons",
+          "coverage": "#189, #193, #200 (changed regions only)"
+        }
+      ],
+      "review_status_note": "Module scope reports are COMMENT only; coverage is PARTIAL or NOT-REVIEWED as stated in evidence. Whole-release verdict is CHANGES_REQUESTED at 3b6525a9 (blocking B1, since fixed by #204; re-review requested)."
+    },
+    {
+      "id": "client-access",
+      "title": "Client identity and access",
+      "primary_paths": [
+        "vpn/cmd/idoris-vpnd/main.go",
+        "vpn/cmd/idoris-vpnd/main_test.go",
+        "vpn/cmd/idoris-vpnd/testdata/ai.idoris.vpnd.daemon.plist",
+        "vpn/cmd/idoris-vpnd/testdata/idoris-vpnd.icacls.txt",
+        "vpn/cmd/idoris-vpnd/testdata/idoris-vpnd.system.service",
+        "vpn/cmd/idoris-vpnd/testdata/idoris-vpnd.task.txt",
+        "vpn/cmd/idoris-vpnd/testdata/idoris-vpnd.user.service",
+        "vpn/integration/echosrv/main.go",
+        "vpn/integration/embedded/compose.yaml",
+        "vpn/integration/hardA/compose.yaml",
+        "vpn/integration/hardA_client_test.go",
+        "vpn/integration/r4c_identity_test.go",
+        "vpn/integration/r4c_lock_test.go",
+        "vpn/integration/wire_access_test.go",
+        "vpn/integration/wireclient/main.go",
+        "vpn/internal/vpnd/access_gate.go",
+        "vpn/internal/vpnd/access_gate_test.go",
+        "vpn/internal/vpnd/config.go",
+        "vpn/internal/vpnd/config_test.go",
+        "vpn/internal/vpnd/embedded.go",
+        "vpn/internal/vpnd/embedded_test.go",
+        "vpn/internal/vpnd/forward.go",
+        "vpn/internal/vpnd/forward_access_test.go",
+        "vpn/internal/vpnd/forward_auth.go",
+        "vpn/internal/vpnd/forward_listen.go",
+        "vpn/internal/vpnd/forward_other.go",
+        "vpn/internal/vpnd/forward_owner.go",
+        "vpn/internal/vpnd/forward_owner_test.go",
+        "vpn/internal/vpnd/forward_socks.go",
+        "vpn/internal/vpnd/forward_test.go",
+        "vpn/internal/vpnd/forward_unix.go",
+        "vpn/internal/vpnd/lock.go",
+        "vpn/internal/vpnd/lock_path.go",
+        "vpn/internal/vpnd/lock_proc_test.go",
+        "vpn/internal/vpnd/lock_test.go",
+        "vpn/internal/vpnd/lock_unix.go",
+        "vpn/internal/vpnd/lock_windows.go",
+        "vpn/internal/vpnd/mode.go",
+        "vpn/internal/vpnd/mode_test.go",
+        "vpn/internal/vpnd/r3c1_reconcile_test.go",
+        "vpn/internal/vpnd/r4c_forward_test.go",
+        "vpn/internal/vpnd/r4c_gate_test.go",
+        "vpn/internal/vpnd/r4c_identity_test.go",
+        "vpn/internal/vpnd/r4c_lock_test.go",
+        "vpn/internal/vpnd/r4c_profile_test.go",
+        "vpn/internal/vpnd/r4c_state_lock_test.go",
+        "vpn/internal/vpnd/r4w_socks_auth_path.go",
+        "vpn/internal/vpnd/r5c_access_test.go",
+        "vpn/internal/vpnd/r5c_identity_test.go",
+        "vpn/internal/vpnd/r5lead_snapshot_test.go",
+        "vpn/internal/vpnd/r6c_identity_test.go",
+        "vpn/internal/vpnd/reconciler.go",
+        "vpn/internal/vpnd/reconciler_test.go",
+        "vpn/internal/vpnd/routes.go",
+        "vpn/internal/vpnd/secret.go",
+        "vpn/internal/vpnd/secret_acl.go",
+        "vpn/internal/vpnd/secret_acl_test.go",
+        "vpn/internal/vpnd/secret_unix.go",
+        "vpn/internal/vpnd/secret_windows.go",
+        "vpn/internal/vpnd/servicedir.go",
+        "vpn/internal/vpnd/servicedir_test.go",
+        "vpn/internal/vpnd/socks_len_test.go",
+        "vpn/internal/vpnd/startup.go",
+        "vpn/internal/vpnd/startup_test.go",
+        "vpn/internal/vpnd/state.go",
+        "vpn/internal/vpnd/state_test.go",
+        "vpn/internal/vpnd/status_listen_test.go",
+        "vpn/internal/vpnd/status_owner_unix.go",
+        "vpn/internal/vpnd/status_owner_windows.go",
+        "vpn/internal/vpnd/status_query_test.go",
+        "vpn/internal/vpnd/status_test.go",
+        "vpn/internal/vpnd/statusapi.go"
+      ],
+      "suggested_checks": [
+        "cd vpn && go test -race -count=1 ./internal/vpnd/ ./cmd/idoris-vpnd/"
+      ],
+      "review_status": "pending",
+      "evidence": [
+        {
+          "kind": "scope report",
+          "reviewer": "clestons",
+          "verdict": "COMMENTED",
+          "reviewed_sha": "0d67e5e27afb664d950f7d143320462c67c5e286",
+          "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/188#pullrequestreview-5731522408",
+          "coverage": "PARTIAL at 0d67e5e: 79 paths; fully read 27, ~48 not read. Superseded for coverage by the wave-2 ledger below."
+        },
+        {
+          "kind": "wave-2 coverage ledger",
+          "reviewer": "clestons",
+          "verdict": "COMMENTED",
+          "reviewed_sha": "c510f5ac70570c6798dd123fe0f847e41d15776a",
+          "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/188#pullrequestreview-5731733458",
+          "coverage": "FULL 79 of 79 (read; darwin go test only; no platform-runtime-proof). No whole-release verdict."
+        }
+      ],
+      "review_status_note": "Module scope reports are COMMENT only; coverage is PARTIAL or NOT-REVIEWED as stated in evidence. Whole-release verdict is CHANGES_REQUESTED at 3b6525a9 (blocking B1, since fixed by #204; re-review requested)."
+    },
+    {
+      "id": "wizard-gateway",
+      "title": "Join wizard and gateway",
+      "primary_paths": [
+        "vpn/cmd/idoris-vpnd/host.go",
+        "vpn/cmd/idoris-vpnd/host_secret_test.go",
+        "vpn/cmd/idoris-vpnd/r5w_browser_test.go",
+        "vpn/cmd/idoris-vpnd/ui_cmd.go",
+        "vpn/cmd/idoris-vpnd/ui_cmd_test.go",
+        "vpn/cmd/idoris-vpnd/wizard.go",
+        "vpn/cmd/idoris-vpnd/wizard_test.go",
+        "vpn/integration/compose.lan.yaml",
+        "vpn/integration/headscale-lan/config.yaml",
+        "vpn/integration/headscale-lan/echo.sh",
+        "vpn/integration/headscale-lan/node.sh",
+        "vpn/integration/headscale-lan/policy.auto.hujson",
+        "vpn/integration/headscale-lan/policy.manual.hujson",
+        "vpn/integration/lan_test.go",
+        "vpn/integration/r4w_handoff_test.go",
+        "vpn/integration/r5w_member_socks_test.go",
+        "vpn/integration/wizard/compose.yaml",
+        "vpn/integration/wizard_test.go",
+        "vpn/internal/gateway/apply.go",
+        "vpn/internal/gateway/apply_fs_test.go",
+        "vpn/internal/gateway/handoff.go",
+        "vpn/internal/gateway/handoff_other.go",
+        "vpn/internal/gateway/handoff_test.go",
+        "vpn/internal/gateway/handoff_unix.go",
+        "vpn/internal/gateway/handoff_unix_test.go",
+        "vpn/internal/gateway/paths.go",
+        "vpn/internal/gateway/paths_test.go",
+        "vpn/internal/gateway/plan.go",
+        "vpn/internal/gateway/plan_test.go",
+        "vpn/internal/gateway/r4w_authpath_test.go",
+        "vpn/internal/gateway/r4w_config_test.go",
+        "vpn/internal/gateway/r4w_inline_test.go",
+        "vpn/internal/gateway/r4w_paths_test.go",
+        "vpn/internal/gateway/r4w_pin_test.go",
+        "vpn/internal/gateway/r4w_socks_test.go",
+        "vpn/internal/gateway/r5w_identity_test.go",
+        "vpn/internal/gateway/r5w_token_test.go",
+        "vpn/internal/gateway/regular_other.go",
+        "vpn/internal/gateway/regular_unix.go",
+        "vpn/internal/gateway/replay.go",
+        "vpn/internal/gateway/replay_test.go",
+        "vpn/internal/join/join.go",
+        "vpn/internal/join/join_test.go",
+        "vpn/internal/netdetect/collect.go",
+        "vpn/internal/netdetect/detect.go",
+        "vpn/internal/netdetect/detect_review_test.go",
+        "vpn/internal/netdetect/detect_test.go",
+        "vpn/internal/netdetect/probe.go",
+        "vpn/internal/netdetect/route.go",
+        "vpn/internal/netdetect/route_review_test.go",
+        "vpn/internal/ui/app.css",
+        "vpn/internal/ui/app.js",
+        "vpn/internal/ui/index.html",
+        "vpn/internal/ui/r3w1_appjs_test.go",
+        "vpn/internal/ui/r3w1_auth_test.go",
+        "vpn/internal/ui/r3w1_authority_test.go",
+        "vpn/internal/ui/r3w1_config_test.go",
+        "vpn/internal/ui/r3w1_plan_test.go",
+        "vpn/internal/ui/r3w1_role_test.go",
+        "vpn/internal/ui/r4w_appjs_test.go",
+        "vpn/internal/ui/r4w_authority_test.go",
+        "vpn/internal/ui/r4w_member_test.go",
+        "vpn/internal/ui/r4w_role_test.go",
+        "vpn/internal/ui/r5w_appjs_test.go",
+        "vpn/internal/ui/r5w_identity_test.go",
+        "vpn/internal/ui/r6w_appjs_test.go",
+        "vpn/internal/ui/server.go",
+        "vpn/internal/ui/server_test.go"
+      ],
+      "suggested_checks": [
+        "cd vpn && go test -race -count=1 ./internal/join/ ./internal/netdetect/ ./internal/gateway/ ./internal/ui/ ./cmd/idoris-vpnd/",
+        "cd vpn && make integration-lan && make integration-wizard"
+      ],
+      "review_status": "pending",
+      "evidence": [
+        {
+          "kind": "scope report",
+          "reviewer": "clestons",
+          "verdict": "COMMENTED",
+          "reviewed_sha": "0d67e5e27afb664d950f7d143320462c67c5e286",
+          "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/188#pullrequestreview-5731522591",
+          "coverage": "PARTIAL at 0d67e5e: 64 paths; 12 read fully or substantially, 5 grep-only, 47 not read."
+        },
+        {
+          "kind": "wave-2 coverage ledger",
+          "reviewer": "clestons",
+          "verdict": "COMMENTED",
+          "reviewed_sha": "c510f5ac70570c6798dd123fe0f847e41d15776a",
+          "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/188#pullrequestreview-5731733458",
+          "coverage": "PARTIAL: FULL 45, PARTIAL 1 (integration/wizard_test.go), NOT-REVIEWED 14 (wizard-related test files), PENDING-FIX 4 (apply.go, plan.go, wizard.go, host.go; later covered for changed regions only by the #191 focused review)."
+        }
+      ],
+      "review_status_note": "Module scope reports are COMMENT only; coverage is PARTIAL or NOT-REVIEWED as stated in evidence. Whole-release verdict is CHANGES_REQUESTED at 3b6525a9 (blocking B1, since fixed by #204; re-review requested)."
+    },
+    {
+      "id": "platform-services",
+      "title": "Native platform service installation",
+      "primary_paths": [
+        "vpn/cmd/idoris-vpnd/r4c_exe_unix_test.go",
+        "vpn/cmd/idoris-vpnd/r4c_prepare_test.go",
+        "vpn/cmd/idoris-vpnd/r4c_secret_unix_test.go",
+        "vpn/cmd/idoris-vpnd/r4c_service_test.go",
+        "vpn/cmd/idoris-vpnd/r5c_reinstall_test.go",
+        "vpn/cmd/idoris-vpnd/r6c_acl_test.go",
+        "vpn/cmd/idoris-vpnd/r6c_wininstall_test.go",
+        "vpn/cmd/idoris-vpnd/service.go",
+        "vpn/cmd/idoris-vpnd/service_acl.go",
+        "vpn/cmd/idoris-vpnd/service_acl_other.go",
+        "vpn/cmd/idoris-vpnd/service_acl_test.go",
+        "vpn/cmd/idoris-vpnd/service_acl_windows.go",
+        "vpn/cmd/idoris-vpnd/service_exe.go",
+        "vpn/cmd/idoris-vpnd/service_exe_test.go",
+        "vpn/cmd/idoris-vpnd/service_exe_unix.go",
+        "vpn/cmd/idoris-vpnd/service_exe_windows.go",
+        "vpn/cmd/idoris-vpnd/service_paths_test.go",
+        "vpn/cmd/idoris-vpnd/service_provision.go",
+        "vpn/cmd/idoris-vpnd/service_provision_test.go",
+        "vpn/cmd/idoris-vpnd/service_provision_unix.go",
+        "vpn/cmd/idoris-vpnd/service_provision_windows.go",
+        "vpn/cmd/idoris-vpnd/service_render_test.go",
+        "vpn/cmd/idoris-vpnd/service_root_unix.go",
+        "vpn/cmd/idoris-vpnd/service_root_windows.go",
+        "vpn/cmd/idoris-vpnd/service_secret_unix.go",
+        "vpn/cmd/idoris-vpnd/service_secret_unix_test.go",
+        "vpn/cmd/idoris-vpnd/service_secret_windows.go",
+        "vpn/cmd/idoris-vpnd/service_stage_test.go",
+        "vpn/cmd/idoris-vpnd/service_system.go",
+        "vpn/cmd/idoris-vpnd/service_user_test.go",
+        "vpn/cmd/idoris-vpnd/service_wininstall.go",
+        "vpn/cmd/idoris-vpnd/service_wininstall_test.go",
+        "vpn/integration/r3svc_systemd_test.go",
+        "vpn/integration/r4c_service_root_test.go",
+        "vpn/integration/r5c_user_service_test.go",
+        "vpn/internal/fsutil/atomic.go",
+        "vpn/internal/fsutil/atomic_test.go",
+        "vpn/internal/fsutil/owner_other.go",
+        "vpn/internal/fsutil/owner_unix.go",
+        "vpn/internal/fsutil/r6c_winacl_test.go",
+        "vpn/internal/fsutil/winacl.go",
+        "vpn/internal/fsutil/winacl_test.go",
+        "vpn/internal/fsutil/winacl_windows.go"
+      ],
+      "suggested_checks": [
+        "cd vpn && go test -race -count=1 ./cmd/idoris-vpnd/ ./internal/fsutil/",
+        "cd vpn && go test -tags integration -count=1 -timeout 15m -run \"TestR3svcSystemdMachineService|TestR4C.*Service|TestR5CSystemdUserServiceRestarts\" ./integration/"
+      ],
+      "review_status": "pending",
+      "evidence": [
+        {
+          "kind": "scope report",
+          "reviewer": "clestons",
+          "verdict": "COMMENTED",
+          "reviewed_sha": "0d67e5e27afb664d950f7d143320462c67c5e286",
+          "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/188#pullrequestreview-5731522080",
+          "coverage": "PARTIAL: large parts of service_*.go read; not read line by line: service_user_test.go, r5c_reinstall_test.go, systemd/user-service test bodies, atomic.go, owner_unix.go, most of winacl.go, fsutil r6c/winacl tests. Earlier slice reviews not reconciled."
+        },
+        {
+          "kind": "focused fix reviews",
+          "reviewer": "clestons",
+          "coverage": "#192 (changed regions only)"
+        }
+      ],
+      "review_status_note": "Module scope reports are COMMENT only; coverage is PARTIAL or NOT-REVIEWED as stated in evidence. Whole-release verdict is CHANGES_REQUESTED at 3b6525a9 (blocking B1, since fixed by #204; re-review requested)."
+    },
+    {
+      "id": "deploy-restore",
+      "title": "Control plane, deployment and restore",
+      "primary_paths": [
+        "deploy/.gitignore",
+        "deploy/vpn/.gitignore",
+        "deploy/vpn/bootstrap.sh",
+        "deploy/vpn/bundle.py",
+        "deploy/vpn/compose.yaml",
+        "deploy/vpn/ctl.sh",
+        "deploy/vpn/headplane/config.yaml",
+        "deploy/vpn/headscale/config.yaml",
+        "deploy/vpn/headscale/policy.hujson",
+        "deploy/vpn/offhost-backup.sh",
+        "deploy/vpn/ops-lib.sh",
+        "deploy/vpn/policy.py",
+        "deploy/vpn/tailnet-admin/entrypoint.sh",
+        "deploy/vpn/test/headplane-login.sh",
+        "deploy/vpn/test/probe.sh",
+        "deploy/vpn/test/restore-drill.sh",
+        "deploy/vpn/test/tailnet-entrypoint.sh",
+        "deploy/vpn/test/test_access_flags.sh",
+        "deploy/vpn/test/test_backup_parent.sh",
+        "deploy/vpn/test/test_bundle.py",
+        "deploy/vpn/test/test_compose_env.sh",
+        "deploy/vpn/test/test_headplane_port.sh",
+        "deploy/vpn/test/test_offhost_backup.sh",
+        "deploy/vpn/test/test_policy.py",
+        "deploy/vpn/test/test_r5o_enroll_meta.sh",
+        "deploy/vpn/test/test_r5o_runtime_id.sh",
+        "deploy/vpn/test/test_r5o_sidecar_rollback.sh",
+        "deploy/vpn/test/test_r6o_fixture_owner.sh",
+        "deploy/vpn/test/test_r6o_sidecar_snapshot.sh",
+        "deploy/vpn/test/test_restore_volumes.sh",
+        "deploy/vpn/test/test_sidecar_archive_errors.sh",
+        "deploy/vpn/test/test_sidecar_identity.sh",
+        "vpn/integration/compose.yaml"
+      ],
+      "suggested_checks": [
+        "python3 -m unittest discover -s deploy/vpn/test -p 'test_*.py' -v",
+        "bash deploy/vpn/test/probe.sh",
+        "bash deploy/vpn/test/restore-drill.sh"
+      ],
+      "review_status": "pending",
+      "evidence": [
+        {
+          "kind": "scope report",
+          "reviewer": "clestons",
+          "verdict": "COMMENTED",
+          "reviewed_sha": "0d67e5e27afb664d950f7d143320462c67c5e286",
+          "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/188#pullrequestreview-5731522242",
+          "coverage": "PARTIAL: no Docker run; not covered: vpn/integration PKI tests, ctl.sh token/offboard/upgrade/break-glass detail, restore internals, enroll_lock merge logic, prior-finding reconciliation."
+        },
+        {
+          "kind": "focused fix reviews",
+          "reviewer": "clestons",
+          "coverage": "#190, #201 (changed regions only)"
+        }
+      ],
+      "review_status_note": "Module scope reports are COMMENT only; coverage is PARTIAL or NOT-REVIEWED as stated in evidence. Whole-release verdict is CHANGES_REQUESTED at 3b6525a9 (blocking B1, since fixed by #204; re-review requested)."
+    },
+    {
+      "id": "cross-module",
+      "title": "Cross-module behavior, CI, licenses and release docs",
+      "primary_paths": [
+        ".github/workflows/vpn-ci.yml",
+        ".github/workflows/vpn-deploy.yml",
+        ".github/workflows/vpn-licenses.yml",
+        ".github/workflows/vpn-release.yml",
+        "docs/12-VPN-HEADSCALE.md",
+        "docs/13-VPN-CLIENT-MODES.md",
+        "docs/14-VPN-OPERATIONS.md",
+        "docs/15-VPN-LAN-AND-GATEWAY.md",
+        "docs/16-VPN-JOIN-AND-GATEWAY-WIZARD.md",
+        "docs/17-VPN-MEMBER-ONBOARDING.md",
+        "docs/adr/0005-vpn-tailscale-client-headscale-control.md",
+        "docs/release/pr-daemon-cooperation.md",
+        "docs/release/vpn-consolidation.md",
+        "docs/release/vpn-review-manifest.json",
+        "vpn/.gitignore",
+        "vpn/.golangci.yml",
+        "vpn/Makefile",
+        "vpn/THIRD_PARTY_NOTICES.md",
+        "vpn/go.mod",
+        "vpn/scripts/licenses.go",
+        "vpn/scripts/licenses_test.go"
+      ],
+      "suggested_checks": [
+        "cd vpn && make test && make lint && make licenses && make build && make build-linux",
+        "cd vpn && make integration"
+      ],
+      "review_status": "pending",
+      "evidence": [
+        {
+          "kind": "scope report",
+          "reviewer": "clestons",
+          "verdict": "COMMENTED",
+          "reviewed_sha": "0d67e5e27afb664d950f7d143320462c67c5e286",
+          "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/188#pullrequestreview-5731521721",
+          "coverage": "Findings X-1..X-6; manifest check 292==292 (v1); module-to-module consistency fine. Not run: Docker shell tests, probe.sh, local integration, lan, wizard. Not done: enroll-revoke trace, wizard trace, ownership trace, prior-finding reconciliation."
+        }
+      ],
+      "review_status_note": "Module scope reports are COMMENT only; coverage is PARTIAL or NOT-REVIEWED as stated in evidence. Whole-release verdict is CHANGES_REQUESTED at 3b6525a9 (blocking B1, since fixed by #204; re-review requested)."
+    }
+  ],
+  "interfaces": [
+    {
+      "path": "vpn/cmd/idoris-vpnd/main.go",
+      "primary_owner": "client-access",
+      "secondary_modules": [
+        "wizard-gateway",
+        "enrollment-credentials"
+      ],
+      "reason": "同一二进制分发 run/status/service 与 join/gateway/ui；enroll 标志也在这里。主责是客户端进程。"
+    },
+    {
+      "path": "vpn/cmd/idoris-vpnd/main_test.go",
+      "primary_owner": "client-access",
+      "secondary_modules": [
+        "wizard-gateway",
+        "enrollment-credentials"
+      ],
+      "reason": "标志和凭证层测试覆盖向导与注册入口。"
+    },
+    {
+      "path": "vpn/internal/vpnd/r4w_socks_auth_path.go",
+      "primary_owner": "client-access",
+      "secondary_modules": [
+        "wizard-gateway"
+      ],
+      "reason": "成员 SOCKS 凭证路径与 daemon state_dir 约定一致，向导必须复审。"
+    },
+    {
+      "path": "vpn/internal/fsutil/atomic.go",
+      "primary_owner": "platform-services",
+      "secondary_modules": [
+        "enrollment-credentials",
+        "wizard-gateway"
+      ],
+      "reason": "注册配置写盘和网关 apply 都走原子替换。"
+    },
+    {
+      "path": "vpn/internal/fsutil/atomic_test.go",
+      "primary_owner": "platform-services",
+      "secondary_modules": [
+        "enrollment-credentials",
+        "wizard-gateway"
+      ],
+      "reason": "原子写回归与注册备份、向导密钥文件同一语义。"
+    },
+    {
+      "path": "vpn/cmd/idoris-vpnd/host.go",
+      "primary_owner": "wizard-gateway",
+      "secondary_modules": [
+        "client-access"
+      ],
+      "reason": "向导 apply 的宿主机文件实现，使用 fsutil。"
+    },
+    {
+      "path": "vpn/cmd/idoris-vpnd/wizard.go",
+      "primary_owner": "wizard-gateway",
+      "secondary_modules": [
+        "enrollment-credentials",
+        "client-access"
+      ],
+      "reason": "加入流程调用注册发现，并读写 vpnd 配置。"
+    },
+    {
+      "path": "vpn/internal/headscale/client.go",
+      "primary_owner": "enrollment-credentials",
+      "secondary_modules": [
+        "platform-services"
+      ],
+      "reason": "注册服务调用的 Headscale REST 面，必须与部署的 Headscale 版本一致。"
+    },
+    {
+      "path": "vpn/internal/headscale/apikey.go",
+      "primary_owner": "enrollment-credentials",
+      "secondary_modules": [
+        "platform-services"
+      ],
+      "reason": "控制面 API key 探测。"
+    },
+    {
+      "path": "deploy/vpn/policy.py",
+      "primary_owner": "deploy-restore",
+      "secondary_modules": [
+        "enrollment-credentials"
+      ],
+      "reason": "渲染 Headscale 策略，并 import enroll_lock；bootstrap 调用它。"
+    },
+    {
+      "path": "deploy/vpn/enroll_lock.py",
+      "primary_owner": "enrollment-credentials",
+      "secondary_modules": [
+        "platform-services",
+        "deploy-restore"
+      ],
+      "reason": "策略渲染和运维脚本共用的注册配置锁。"
+    },
+    {
+      "path": "deploy/vpn/ctl.sh",
+      "primary_owner": "deploy-restore",
+      "secondary_modules": [
+        "enrollment-credentials",
+        "platform-services"
+      ],
+      "reason": "token invite/revoke/offboard 和 tailnet-admin 启停的运维入口。"
+    },
+    {
+      "path": "deploy/vpn/ops-lib.sh",
+      "primary_owner": "deploy-restore",
+      "secondary_modules": [
+        "enrollment-credentials",
+        "platform-services"
+      ],
+      "reason": "运行身份、锁和 compose 辅助，被注册与控制面脚本引用。"
+    },
+    {
+      "path": "deploy/vpn/bootstrap.sh",
+      "primary_owner": "deploy-restore",
+      "secondary_modules": [
+        "platform-services",
+        "enrollment-credentials"
+      ],
+      "reason": "初始化策略、注册文件和 Headplane 访问模式。"
+    },
+    {
+      "path": "deploy/vpn/compose.yaml",
+      "primary_owner": "deploy-restore",
+      "secondary_modules": [
+        "platform-services",
+        "enrollment-credentials"
+      ],
+      "reason": "Headscale、Headplane、enroll、tailnet-admin 的运行组合。"
+    },
+    {
+      "path": "deploy/vpn/test/probe.sh",
+      "primary_owner": "deploy-restore",
+      "secondary_modules": [
+        "platform-services",
+        "enrollment-credentials",
+        "wizard-gateway",
+        "client-access"
+      ],
+      "reason": "双组织隔离探针同时覆盖策略、注册、子网路由和管理员入口。"
+    },
+    {
+      "path": "deploy/vpn/test/test_r5o_enroll_meta.sh",
+      "primary_owner": "deploy-restore",
+      "secondary_modules": [
+        "enrollment-credentials"
+      ],
+      "reason": "回滚必须恢复 enroll 目录和 config.json.lock 的属主。"
+    },
+    {
+      "path": "deploy/vpn/test/test_allow_empty.sh",
+      "primary_owner": "enrollment-credentials",
+      "secondary_modules": [
+        "deploy-restore"
+      ],
+      "reason": "ctl.sh 把 --allow-empty 传给注册 CLI。"
+    },
+    {
+      "path": "deploy/vpn/test/credentials.sh",
+      "primary_owner": "enrollment-credentials",
+      "secondary_modules": [
+        "deploy-restore"
+      ],
+      "reason": "探针启动后的凭证生命周期，依赖 ctl.sh 和正在运行的 enroll。"
+    },
+    {
+      "path": "vpn/integration/compose.yaml",
+      "primary_owner": "deploy-restore",
+      "secondary_modules": [
+        "enrollment-credentials",
+        "client-access"
+      ],
+      "reason": "集成实验室的 Headscale/enroll/tailscale 组合。"
+    },
+    {
+      "path": "vpn/integration/r5o_owner_test.go",
+      "primary_owner": "enrollment-credentials",
+      "secondary_modules": [
+        "deploy-restore"
+      ],
+      "reason": "已知失败点：配置备份所有权。部署回滚测试必须一起看。"
+    },
+    {
+      "path": "vpn/integration/r5lead_expire_test.go",
+      "primary_owner": "enrollment-credentials",
+      "secondary_modules": [
+        "platform-services"
+      ],
+      "reason": "对真实 Headscale v0.29.6 过期 pre-auth key。"
+    },
+    {
+      "path": "vpn/integration/lan_test.go",
+      "primary_owner": "wizard-gateway",
+      "secondary_modules": [
+        "platform-services",
+        "client-access"
+      ],
+      "reason": "直连、离网中继和子网路由同时依赖控制面策略与客户端。"
+    },
+    {
+      "path": "vpn/integration/wizard_test.go",
+      "primary_owner": "wizard-gateway",
+      "secondary_modules": [
+        "platform-services",
+        "client-access"
+      ],
+      "reason": "向导加入的端到端证明，含策略批准和成员 SOCKS。"
+    },
+    {
+      "path": "docs/12-VPN-HEADSCALE.md",
+      "primary_owner": "cross-module",
+      "secondary_modules": [
+        "platform-services",
+        "enrollment-credentials",
+        "client-access"
+      ],
+      "reason": "控制面、注册和客户端的设计合同。"
+    },
+    {
+      "path": "docs/13-VPN-CLIENT-MODES.md",
+      "primary_owner": "cross-module",
+      "secondary_modules": [
+        "client-access"
+      ],
+      "reason": "auto/system/embedded 与转发模式。"
+    },
+    {
+      "path": "docs/14-VPN-OPERATIONS.md",
+      "primary_owner": "cross-module",
+      "secondary_modules": [
+        "deploy-restore",
+        "platform-services"
+      ],
+      "reason": "部署、备份和探针的操作合同。"
+    },
+    {
+      "path": "docs/15-VPN-LAN-AND-GATEWAY.md",
+      "primary_owner": "cross-module",
+      "secondary_modules": [
+        "wizard-gateway",
+        "platform-services"
+      ],
+      "reason": "局域网与子网网关。"
+    },
+    {
+      "path": "docs/16-VPN-JOIN-AND-GATEWAY-WIZARD.md",
+      "primary_owner": "cross-module",
+      "secondary_modules": [
+        "wizard-gateway"
+      ],
+      "reason": "加入码和网关向导。"
+    },
+    {
+      "path": "docs/17-VPN-MEMBER-ONBOARDING.md",
+      "primary_owner": "cross-module",
+      "secondary_modules": [
+        "enrollment-credentials",
+        "client-access"
+      ],
+      "reason": "成员邀请、撤销和客户端加入。"
+    },
+    {
+      "path": "docs/adr/0005-vpn-tailscale-client-headscale-control.md",
+      "primary_owner": "cross-module",
+      "secondary_modules": [
+        "enrollment-credentials",
+        "client-access",
+        "wizard-gateway",
+        "platform-services",
+        "deploy-restore"
+      ],
+      "reason": "本增量的总架构决定。"
+    },
+    {
+      "path": "vpn/go.mod",
+      "primary_owner": "cross-module",
+      "secondary_modules": [
+        "enrollment-credentials",
+        "client-access",
+        "wizard-gateway",
+        "platform-services"
+      ],
+      "reason": "模块依赖同时进入两个发布二进制。候选最后一个切片只改了这个文件。"
+    },
+    {
+      "path": "vpn/scripts/licenses.go",
+      "primary_owner": "cross-module",
+      "secondary_modules": [
+        "client-access",
+        "enrollment-credentials"
+      ],
+      "reason": "两个 cmd 二进制的许可证允许名单。"
+    }
+  ],
+  "cross_module_requirements": [
+    "Trace enroll -> discovery -> identity certification -> access -> revoke, including in-flight dials and restart.",
+    "Trace wizard plan/join revision -> server confirmation -> credential files -> service installation -> completion.",
+    "Trace invite/revoke -> configuration/backup/lock ownership -> deployment backup/restore and runtime uid.",
+    "Validate all historical blocking content findings against final source and tests; approvals and patch-ids alone are insufficient.",
+    "Cover every changed path once with a primary owner; relevant interfaces have additional reviewers."
+  ],
+  "focused_fix_prs": [
+    {
+      "number": 189,
+      "title": "fix(vpn): preserve enrollment backup ownership for runtime updates",
+      "paths": [
+        "vpn/internal/enroll/invite.go",
+        "vpn/internal/enroll/r5o_owner_unix_test.go"
+      ],
+      "status": "merged into candidate",
+      "approved_head_sha": "202e96654216a285d653a6e3138317dfad7488d3",
+      "merge_commit": "c510f5ac70570c6798dd123fe0f847e41d15776a",
+      "merged_at": "2026-11-02T02:57:43Z",
+      "reviewer": "clestons",
+      "reviewer_verdict": "APPROVED",
+      "reviewed_sha": "202e96654216a285d653a6e3138317dfad7488d3",
+      "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/189#pullrequestreview-5731439019",
+      "earlier_reviews": []
+    },
+    {
+      "number": 190,
+      "title": "fix(vpn): validate sidecar snapshots before destructive restore",
+      "paths": [
+        "deploy/vpn/bundle.py",
+        "deploy/vpn/ops-lib.sh",
+        "deploy/vpn/test/test_bundle.py",
+        "deploy/vpn/test/test_sidecar_archive_errors.sh"
+      ],
+      "status": "merged into candidate",
+      "approved_head_sha": "e6fe545e9533aab61177d347b3d3e3878bfe1ad2",
+      "merge_commit": "e47a097c1fb72e3a81912abc6e63c586eef78823",
+      "merged_at": "2026-11-10T05:15:59Z",
+      "reviewer": "clestons",
+      "reviewer_verdict": "APPROVED",
+      "reviewed_sha": "e6fe545e9533aab61177d347b3d3e3878bfe1ad2",
+      "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/190#pullrequestreview-5732479152",
+      "earlier_reviews": [
+        {
+          "state": "COMMENTED",
+          "reviewed_sha": "add9922e62230e2d00f4e744c77d38bd79c53be4",
+          "url": "https://github.com/iDoris-ai/iDoris-bridge/pull/190#pullrequestreview-5731860382"
+        },
+        {
+          "state": "COMMENTED",
+          "reviewed_sha": "add9922e62230e2d00f4e744c77d38bd79c53be4",
+          "url": "https://github.com/iDoris-ai/iDoris-bridge/pull/190#pullrequestreview-5731889857"
+        }
+      ]
+    },
+    {
+      "number": 191,
+      "title": "fix(vpn): refuse plan replay that rebinds a token",
+      "paths": [
+        "vpn/cmd/idoris-vpnd/host.go",
+        "vpn/cmd/idoris-vpnd/wizard.go",
+        "vpn/cmd/idoris-vpnd/wizard_test.go",
+        "vpn/integration/r5w_member_socks_test.go",
+        "vpn/internal/gateway/apply.go",
+        "vpn/internal/gateway/apply_fs_test.go",
+        "vpn/internal/gateway/plan.go",
+        "vpn/internal/gateway/plan_test.go",
+        "vpn/internal/gateway/regular_other.go",
+        "vpn/internal/gateway/regular_unix.go",
+        "vpn/internal/gateway/replay.go",
+        "vpn/internal/gateway/replay_test.go",
+        "vpn/internal/ui/r5w_identity_test.go"
+      ],
+      "status": "merged into candidate",
+      "approved_head_sha": "833e3845649f916c00201fd445850be4e96480db",
+      "merge_commit": "3b6525a9d5050dcf832a0438a83c08d1fce785ee",
+      "merged_at": "2026-12-16T05:16:40Z",
+      "reviewer": "clestons",
+      "reviewer_verdict": "APPROVED",
+      "reviewed_sha": "833e3845649f916c00201fd445850be4e96480db",
+      "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/191#pullrequestreview-6365272968",
+      "earlier_reviews": [
+        {
+          "state": "COMMENTED",
+          "reviewed_sha": "5029cbd49aa2ecbd88b2113ea334258caa5e3125",
+          "url": "https://github.com/iDoris-ai/iDoris-bridge/pull/191#pullrequestreview-5732490327"
+        },
+        {
+          "state": "CHANGES_REQUESTED",
+          "reviewed_sha": "f7f639cbe7c521c6d0bbb815fbf617dc6fdcbb13",
+          "url": "https://github.com/iDoris-ai/iDoris-bridge/pull/191#pullrequestreview-6042182837"
+        }
+      ]
+    },
+    {
+      "number": 192,
+      "title": "fix(vpn): keep the installer off shared directories and planted secrets",
+      "paths": [
+        "vpn/cmd/idoris-vpnd/r4c_secret_unix_test.go",
+        "vpn/cmd/idoris-vpnd/service_acl.go",
+        "vpn/cmd/idoris-vpnd/service_provision.go",
+        "vpn/cmd/idoris-vpnd/service_provision_test.go",
+        "vpn/cmd/idoris-vpnd/service_provision_unix.go",
+        "vpn/cmd/idoris-vpnd/service_provision_windows.go",
+        "vpn/cmd/idoris-vpnd/service_root_unix.go",
+        "vpn/cmd/idoris-vpnd/service_stage_test.go",
+        "vpn/cmd/idoris-vpnd/service_system.go",
+        "vpn/cmd/idoris-vpnd/service_wininstall.go"
+      ],
+      "status": "merged into candidate",
+      "approved_head_sha": "a0fa9a57a2de1b6d274b8fdaaf8751c9a8c9fd8a",
+      "merge_commit": "69662d1df26be8a7d75f2573f2218f8ee17eb746",
+      "merged_at": "2026-12-16T05:12:25Z",
+      "reviewer": "clestons",
+      "reviewer_verdict": "APPROVED",
+      "reviewed_sha": "a0fa9a57a2de1b6d274b8fdaaf8751c9a8c9fd8a",
+      "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/192#pullrequestreview-6365232727",
+      "earlier_reviews": [
+        {
+          "state": "COMMENTED",
+          "reviewed_sha": "34d0b4bb043501f893282d5adc5552ddb3d15e2f",
+          "url": "https://github.com/iDoris-ai/iDoris-bridge/pull/192#pullrequestreview-5732482389"
+        },
+        {
+          "state": "CHANGES_REQUESTED",
+          "reviewed_sha": "34d0b4bb043501f893282d5adc5552ddb3d15e2f",
+          "url": "https://github.com/iDoris-ai/iDoris-bridge/pull/192#pullrequestreview-6042206760"
+        },
+        {
+          "state": "CHANGES_REQUESTED",
+          "reviewed_sha": "b55afa233ecf18b78b5e2d9db0d00d21b4f9b5d3",
+          "url": "https://github.com/iDoris-ai/iDoris-bridge/pull/192#pullrequestreview-6365108973"
+        }
+      ]
+    },
+    {
+      "number": 193,
+      "title": "fix(vpn): fsync the enrollment config across the Python rename",
+      "paths": [
+        "deploy/vpn/enroll_lock.py",
+        "deploy/vpn/test/test_enroll_lock.py",
+        "vpn/internal/enroll/durability_test.go"
+      ],
+      "status": "merged into candidate",
+      "approved_head_sha": "a53d57e63724aa2c7abcc196d3e3131e1ee7eb5a",
+      "merge_commit": "986af1b78c2fe9320d3e452c71452071b167e9ac",
+      "merged_at": "2026-11-10T05:15:53Z",
+      "reviewer": "clestons",
+      "reviewer_verdict": "APPROVED",
+      "reviewed_sha": "a53d57e63724aa2c7abcc196d3e3131e1ee7eb5a",
+      "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/193#pullrequestreview-5732479508",
+      "earlier_reviews": []
+    },
+    {
+      "number": 194,
+      "title": "ci(vpn): pin LAN integration to Ubuntu 24.04",
+      "paths": [
+        ".github/workflows/vpn-ci.yml"
+      ],
+      "status": "merged into candidate",
+      "approved_head_sha": "bf077e904c11344febf82ec119456cac3de94194",
+      "merge_commit": "634394feac6c79930dc7dda41fe573297ef0563b",
+      "merged_at": "2026-11-24T15:17:11Z",
+      "reviewer": "clestons",
+      "reviewer_verdict": "APPROVED",
+      "reviewed_sha": "bf077e904c11344febf82ec119456cac3de94194",
+      "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/194#pullrequestreview-6041625786",
+      "earlier_reviews": []
+    },
+    {
+      "number": 197,
+      "title": "ci(vpn): keep gVisor license notices reproducible",
+      "paths": [
+        "vpn/THIRD_PARTY_NOTICES.md",
+        "vpn/scripts/licenses.go",
+        "vpn/scripts/licenses_test.go"
+      ],
+      "status": "merged into candidate",
+      "approved_head_sha": "0cddc71850548d8739b8f459e9b711d16583374b",
+      "merge_commit": "c223efc73f7071d1d97b3824f5c9ee7907687cd1",
+      "merged_at": "2026-11-24T16:12:02Z",
+      "reviewer": "clestons",
+      "reviewer_verdict": "APPROVED",
+      "reviewed_sha": "0cddc71850548d8739b8f459e9b711d16583374b",
+      "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/197#pullrequestreview-6042901982",
+      "earlier_reviews": []
+    },
+    {
+      "number": 199,
+      "title": "chore(vpn): merge main into the release candidate",
+      "paths": [
+        ".gitattributes",
+        ".github/workflows/vpn-ci.yml",
+        ".gitignore",
+        "Cargo.lock",
+        "Cargo.toml",
+        "crates/bridge-protocol/Cargo.toml",
+        "crates/bridge-protocol/src/envelope.rs",
+        "crates/bridge-protocol/src/id.rs",
+        "crates/bridge-protocol/src/ledger.rs",
+        "crates/bridge-protocol/src/lib.rs",
+        "crates/bridge-protocol/tests/admission.rs",
+        "docs/01-VISION-PRODUCT.md",
+        "docs/07-COST-OPEN-SOURCE.md",
+        "docs/08-ROADMAP-ACCEPTANCE.md",
+        "docs/09-DECISIONS-OPEN-QUESTIONS.md",
+        "docs/README.md",
+        "docs/adr/0001-local-first-agent-boundary.md",
+        "docs/adr/0002-account-ownership-and-credentials.md",
+        "docs/adr/0006-model-capability-via-idoris.md",
+        "docs/adr/0007-shared-idoris-oa.md",
+        "docs/archive/IDORIS-SNS-BRIDGE-ARCHITECTURE-v0.1.md",
+        "docs/archive/README.md"
+      ],
+      "status": "merged into candidate",
+      "approved_head_sha": "156213667cc81908b4cb5d530d08a1e60dc18665",
+      "merge_commit": "8cbce3fad2f0c5ab233673318017d4ab896b5ae8",
+      "merged_at": "2026-12-16T04:53:31Z",
+      "reviewer": "clestons",
+      "reviewer_verdict": "APPROVED",
+      "reviewed_sha": "156213667cc81908b4cb5d530d08a1e60dc18665",
+      "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/199#pullrequestreview-6365020439",
+      "earlier_reviews": []
+    },
+    {
+      "number": 200,
+      "title": "fix(vpn): hold the enrollment file lock through a SIGHUP reload",
+      "paths": [
+        "vpn/cmd/idoris-vpn-enroll/main.go",
+        "vpn/internal/enroll/durability_test.go",
+        "vpn/internal/enroll/invite.go"
+      ],
+      "status": "merged into candidate",
+      "approved_head_sha": "73baaae243f0dfe6b48c443e5135d635ffb667ff",
+      "merge_commit": "b1b5eca51a9649a517a9aa4f02e12072579a3623",
+      "merged_at": "2026-12-16T04:57:43Z",
+      "reviewer": "clestons",
+      "reviewer_verdict": "APPROVED",
+      "reviewed_sha": "73baaae243f0dfe6b48c443e5135d635ffb667ff",
+      "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/200#pullrequestreview-6365069850",
+      "earlier_reviews": []
+    },
+    {
+      "number": 201,
+      "title": "ci(vpn): run every deploy shell test and gate tag releases",
+      "paths": [
+        ".github/workflows/vpn-deploy.yml",
+        ".github/workflows/vpn-release.yml"
+      ],
+      "status": "merged into candidate",
+      "approved_head_sha": "e976ee31378809595cd69b5747ec7cbe9a7c64d0",
+      "merge_commit": "2375e21cb7b3ec4e8d71e98a5de5a982b2802aa9",
+      "merged_at": "2026-12-16T05:08:13Z",
+      "reviewer": "clestons",
+      "reviewer_verdict": "APPROVED",
+      "reviewed_sha": "e976ee31378809595cd69b5747ec7cbe9a7c64d0",
+      "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/201#pullrequestreview-6365191824",
+      "earlier_reviews": [
+        {
+          "state": "CHANGES_REQUESTED",
+          "reviewed_sha": "ade86ae9ef61a3e56b64b6f7220200e561132c7e",
+          "url": "https://github.com/iDoris-ai/iDoris-bridge/pull/201#pullrequestreview-6365125034"
+        }
+      ]
+    },
+    {
+      "number": 202,
+      "title": "docs(vpn): state the platform scope of the consolidated release",
+      "paths": [
+        "docs/release/vpn-consolidation.md"
+      ],
+      "status": "merged into candidate",
+      "approved_head_sha": "48f905d8941973d289602d8b20619b2748f53245",
+      "merge_commit": "12f0e8680483abbfb8c6e9cdafbba699d52fc083",
+      "merged_at": "2026-12-16T04:53:35Z",
+      "reviewer": "clestons",
+      "reviewer_verdict": "APPROVED",
+      "reviewed_sha": "48f905d8941973d289602d8b20619b2748f53245",
+      "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/202#pullrequestreview-6365047507",
+      "earlier_reviews": []
+    },
+    {
+      "number": 204,
+      "title": "fix(vpn): write the enrollment backup through a new file, not the old name",
+      "paths": [
+        "vpn/internal/enroll/durability_test.go",
+        "vpn/internal/enroll/invite.go"
+      ],
+      "status": "merged into candidate",
+      "approved_head_sha": "0337eb3b85d3f9a49a8f60df0e3c92ec1d0daa87",
+      "merge_commit": "36b14b0182bb00327d857b28c5d0ccea76876ed3",
+      "merged_at": "2026-12-16T05:47:38Z",
+      "reviewer": "clestons",
+      "reviewer_verdict": "APPROVED",
+      "reviewed_sha": "0337eb3b85d3f9a49a8f60df0e3c92ec1d0daa87",
+      "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/204#pullrequestreview-6365521036",
+      "earlier_reviews": []
+    }
+  ],
+  "test_execution_notes": [
+    "Suggested checks are not claimed results. Inspect test definitions and prerequisites; zero selected tests or SKIP is not a pass.",
+    "Docker probe/restore tests operate on isolated test deployments; inspect scripts before running and do not use a production deployment.",
+    "Do not invoke credentials.sh, headplane-login.sh or tailnet-entrypoint.sh as standalone tests; those are harness helpers.",
+    "Native Windows/macOS installation and Linux service lifecycle need real-platform evidence; cross-compilation does not supply it."
+  ],
+  "acceptance": {
+    "coverage_assignment_verified": true,
+    "external_review_complete": false,
+    "release_ready": false,
+    "whole_release_review": {
+      "reviewer": "clestons",
+      "verdict": "CHANGES_REQUESTED",
+      "reviewed_sha": "3b6525a9d5050dcf832a0438a83c08d1fce785ee",
+      "review_url": "https://github.com/iDoris-ai/iDoris-bridge/pull/188#pullrequestreview-6365358881",
+      "blocking": [
+        "B1"
+      ],
+      "note": "Verdict was issued at 3b6525a9 with one blocking item (B1). B1 is fixed by #204 on this candidate and the integration job was green on 3b6525a9. A new exact-head verdict has been requested; this record does not claim one."
+    }
+  },
+  "path_count_rule": "path_count is the number of distinct paths in `git diff --name-only <main>...<candidate_sha>` (changes since the merge-base of main and the candidate; release/ docs and the manifest itself included) and equals the sum of all module primary_paths. v1 counted paths changed versus base_sha plus the three docs/release files (289 + 3 = 292); main has since absorbed some of them, listed in paths_already_on_main.",
+  "paths_already_on_main": [
+    {
+      "path": "README.md",
+      "former_module": "cross-module"
+    },
+    {
+      "path": "deploy/vpn/enroll/Dockerfile.dockerignore",
+      "former_module": "enrollment-credentials"
+    },
+    {
+      "path": "docs/README.md",
+      "former_module": "cross-module"
+    },
+    {
+      "path": "vendors/references.lock.tsv",
+      "former_module": "cross-module"
+    },
+    {
+      "path": "vpn/go.sum",
+      "former_module": "cross-module"
+    },
+    {
+      "path": "vpn/integration/embedded/foreign/config.yaml",
+      "former_module": "client-access"
+    },
+    {
+      "path": "vpn/integration/embedded/foreign/derp.yaml",
+      "former_module": "client-access"
+    },
+    {
+      "path": "vpn/integration/embedded/headscale/config.yaml",
+      "former_module": "client-access"
+    },
+    {
+      "path": "vpn/integration/embedded/headscale/policy.hujson",
+      "former_module": "client-access"
+    },
+    {
+      "path": "vpn/integration/embedded_test.go",
+      "former_module": "client-access"
+    },
+    {
+      "path": "vpn/integration/headscale/config.yaml",
+      "former_module": "deploy-restore"
+    },
+    {
+      "path": "vpn/integration/headscale/derp.yaml",
+      "former_module": "deploy-restore"
+    },
+    {
+      "path": "vpn/integration/integration_test.go",
+      "former_module": "client-access"
+    },
+    {
+      "path": "vpn/integration/pki_sans_test.go",
+      "former_module": "deploy-restore"
+    },
+    {
+      "path": "vpn/integration/pki_test.go",
+      "former_module": "deploy-restore"
+    },
+    {
+      "path": "vpn/internal/version/version.go",
+      "former_module": "cross-module"
+    },
+    {
+      "path": "vpn/internal/vpnd/backend.go",
+      "former_module": "client-access"
+    }
+  ],
+  "paths_already_on_main_note": "Listed in the v1 manifest as changed against base_sha; they are no longer a difference between the candidate and main (main merged #4, #5, #14 and later). Dropped from module path lists; their scope-report coverage (0d67e5e, c510f5a) is historical.",
+  "main_not_in_candidate_note": "origin/main (main_sha) contains commits that the candidate does not (e.g. #195: crates/bridge-protocol/tests/mock_contract.rs and .github/workflows/bridge-protocol-ci.yml). A two-dot diff against main therefore shows those two as deletions; they are not candidate changes and are not counted in path_count.",
+  "findings": [
+    {
+      "id": "B1",
+      "severity": "Medium",
+      "status": "fixed by #204, #204 APPROVED at its head",
+      "disposition": "blocking item of the whole-release review at 3b6525a9; the backup is now written to an O_EXCL temp file and renamed. Not yet re-confirmed by a whole-release verdict on this head.",
+      "summary": "writeBak (vpn/internal/enroll/invite.go) follows a symlinked .bak as root and chowns the target to the config owner; the \"fixed (#189)\" row for X-1/E-1 does not hold.",
+      "source": "https://github.com/iDoris-ai/iDoris-bridge/pull/188#pullrequestreview-6365358881"
+    },
+    {
+      "id": "X-1/E-1",
+      "severity": "Medium",
+      "status": "fixed by #189 and #204",
+      "disposition": "#189 fixed the integration failure and the .bak owner; #204 closed the symlink-follow residue (B1).",
+      "source": "pullrequestreview-6365358881"
+    },
+    {
+      "id": "N1/N1b",
+      "severity": "Low",
+      "status": "closed",
+      "disposition": "fixed by #191; reviewer confirmed (plan replay check, token opened with O_NOFOLLOW|O_NONBLOCK + fstat + nlink)",
+      "source": "pullrequestreview-6365358881"
+    },
+    {
+      "id": "PS-1/NEW-1",
+      "severity": "Medium",
+      "status": "closed",
+      "disposition": "fixed by #192; reviewer confirmed (real install walks from / with Lstat); NEW-1 default ProgramData ACL behaviour concerns Windows, excluded by platform scope",
+      "source": "pullrequestreview-6365358881"
+    },
+    {
+      "id": "X-2",
+      "severity": "Medium",
+      "status": "closed",
+      "disposition": "fixed by #201 (ancestor check against refs/remotes/origin/main, contents: read at top level); reviewer confirmed",
+      "source": "pullrequestreview-6365358881"
+    },
+    {
+      "id": "X-4",
+      "severity": "Medium",
+      "status": "closed",
+      "disposition": "fixed by #201 (only the release job has write, release is a draft); reviewer confirmed",
+      "source": "pullrequestreview-6365358881"
+    },
+    {
+      "id": "F6",
+      "severity": "Low",
+      "status": "open, accepted by reviewer",
+      "disposition": "duplicate token hash across tenants; Low as judged in wave 2, open state acceptable for this release",
+      "source": "pullrequestreview-6365358881"
+    },
+    {
+      "id": "X-6",
+      "severity": "Low",
+      "status": "excluded by platform scope",
+      "disposition": "no Windows or macOS LaunchDaemon evidence; the release excludes those platforms (docs/release/vpn-consolidation.md, Platform scope); not blocking",
+      "source": "pullrequestreview-6365358881"
+    },
+    {
+      "id": "F1/F1b",
+      "severity": "Medium",
+      "status": "fixed by #190, #190 APPROVED at its head",
+      "disposition": "not individually re-confirmed in the whole-release review at 3b6525a9",
+      "source": "#190"
+    },
+    {
+      "id": "E-2",
+      "severity": "Low",
+      "status": "fixed by #193 (Python path), #193 APPROVED at its head; Go-path revoke-to-empty revival is open Low (non-blocking item 3 of the whole-release review)",
+      "disposition": "not individually re-confirmed in the whole-release review",
+      "source": "#193"
+    },
+    {
+      "id": "non-blocking-1..7",
+      "severity": "Low-Medium",
+      "status": "open, non-blocking",
+      "disposition": "listed in the whole-release review and tracked in #203 (this manifest was non-blocking item 1)",
+      "source": "pullrequestreview-6365358881"
+    }
+  ]
+}

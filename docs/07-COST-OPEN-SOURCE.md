@@ -16,6 +16,8 @@ LINE OA 在泰国的官方页面列出：
 
 LINE Messaging API **Reply 消息不计入**上述配额；Push、Multicast、Broadcast、Narrowcast 计入配额。计算按**API 发送请求 × 目标收件人数**，同一请求的多个气泡/消息对象并非分别收费；不可达用户可能不计。详见 [LINE 官方计费](https://developers.line.biz/en/docs/messaging-api/pricing/) 和 [2026 官方解释](https://developers.line.biz/en/tips/2026/05/28/how-to-count-messages/)。
 
+> **2026-12-08 补充：** 泰国 Reply API 自 2027-02-01 起每个 OA 每月只有前 25,000 条免费，超出须经 LINE 指定代理商购买 ฿5,000/月的 Unlimited（[公告](https://lineforbusiness.com/th/news/20261030)）。本节「Reply 不计入」只适用于 2027-01-31 之前；对共享 OA 的影响见 [ADR-0007](adr/0007-shared-idoris-oa.md)。
+
 举例：月内 1,000 次客户发问、每次 Agent 在有效 reply token 期限内回复、没有超过 300 条计费主动通知时，LINE 平台费用可能为 **฿0**；**模型、电费、机器、网络、Relay 托管另算**。在同一个月向 1,000 个可达好友广播一次，可能消费约 1,000 条计费额度。不能因 Reply 免费，就把延时 Push、批量营销或无限次 Agent 交互承诺为免费。
 
 ### LINE B vs C 费用结论

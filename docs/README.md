@@ -27,6 +27,8 @@
 | [adr/0003-delivery-and-cost-semantics.md](adr/0003-delivery-and-cost-semantics.md) | ADR 003 | 至少一次传输，业务幂等、付费发送显式授权 |
 | [adr/0004-oss-reuse-boundary.md](adr/0004-oss-reuse-boundary.md) | ADR 004 | 官方 API Schema/Rust SDK 优先，AGPL 与专有代码研究隔离 |
 | [adr/0005-vpn-tailscale-client-headscale-control.md](adr/0005-vpn-tailscale-client-headscale-control.md) | ADR 005 | 客户端用官方 Tailscale 不改、控制面自建 Headscale 不 fork、Go 胶水守护进程 |
+| [adr/0006-model-capability-via-idoris.md](adr/0006-model-capability-via-idoris.md) | ADR 006 | 托管模型由 iDoris 提供；Bridge 与 Relay 不托管、不路由模型 |
+| [adr/0007-shared-idoris-oa.md](adr/0007-shared-idoris-oa.md) | ADR 007 | 接受共享 iDoris 官方账号（S 形态），与客户自有 OA（O、L）并列；S 先做实验 |
 
 ## 文档中的状态词
 
@@ -45,7 +47,7 @@
 
 ## 范围与原则摘要
 
-1. 客户拥有各 SNS Official Account / Bot / Business Account。默认一客户独立 Bot，不是所有商家共享一个对外身份。
+1. 面向顾客的商户拥有自己的 SNS Official Account / Bot / Business Account，不和其他商家共享一个对外身份（O、L 形态）。个人和团队可以使用共享的 iDoris 官方账号（S 形态，见 [ADR-0007](adr/0007-shared-idoris-oa.md)）。
 2. 中心 Relay 提供持久在线公网入口、验签、队列、投递、限流与运维；不是 AI 推理 SaaS。
 3. Connector 本地主动建立出站安全连接，本地 Agent 不暴露任意公网端口/管理接口。
 4. LINE 先行，Telegram 第二，WhatsApp 第三；支持其他 Agent Host 和以后其他渠道。

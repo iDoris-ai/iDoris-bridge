@@ -60,6 +60,30 @@ func ReadFileLocked(path string) ([]byte, error) {
 	return readConfigBytes(path)
 }
 
+// WithLockedRead calls fn with the config bytes while the lock that Invite and
+// Revoke take stays held. fn must validate and publish those bytes before it
+// returns, so a Revoke cannot land between the read and the in-memory Reload.
+// When the lock is unavailable it reads without the lock, as ReadFileLocked does.
+func WithLockedRead(path string, fn func([]byte) error) error {
+	release, err := acquireConfigLockRead(path)
+	if readWithoutLock(err) {
+		b, rerr := readConfigUnlocked(path)
+		if rerr != nil {
+			return rerr
+		}
+		return fn(b)
+	}
+	if err != nil {
+		return err
+	}
+	defer release()
+	b, err := readConfigBytes(path)
+	if err != nil {
+		return err
+	}
+	return fn(b)
+}
+
 // readWithoutLock reports that the lock file is absent or the directory
 // rejected it. ENOSPC and EMFILE stay errors. The unlocked read does not write.
 func readWithoutLock(err error) bool {

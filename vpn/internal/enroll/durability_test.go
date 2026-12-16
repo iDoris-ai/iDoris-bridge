@@ -985,6 +985,111 @@ func TestOpenLimitLaterTruncateRestoresStaleBak(t *testing.T) {
 	}
 }
 
+// TestInviteRevokeReplacesPlantedBakSymlink plants enroll.json.bak as a
+// symlink to a file outside the config directory. Invite and Revoke must
+// replace that link. The outside file's bytes and mode stay as they were,
+// and .bak is a regular file holding the previous config.
+func TestInviteRevokeReplacesPlantedBakSymlink(t *testing.T) {
+	testPlantedBakNotFollowed(t, func(outside, bak string) error {
+		return os.Symlink(outside, bak)
+	})
+}
+
+// TestInviteRevokeReplacesPlantedBakHardlink is the same contract when .bak
+// is a hard link to a file outside the config directory.
+func TestInviteRevokeReplacesPlantedBakHardlink(t *testing.T) {
+	testPlantedBakNotFollowed(t, func(outside, bak string) error {
+		return os.Link(outside, bak)
+	})
+}
+
+func testPlantedBakNotFollowed(t *testing.T, plant func(outside, bak string) error) {
+	t.Helper()
+	path := writeHashes(t, 0o640, []string{HashToken("seed-token")})
+	original, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	outside := filepath.Join(t.TempDir(), "outside")
+	if err := os.WriteFile(outside, []byte("outside-secret-bytes\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	outBytes, outMode, outIno := snapshotRegular(t, outside)
+	if err := plant(outside, path+".bak"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := Invite(path, "acme", "", "https://enroll.example.org", "lab", false); err != nil {
+		t.Fatal(err)
+	}
+	assertOutsideUntouched(t, outside, outBytes, outMode, outIno)
+	assertBakRegular(t, path+".bak", original, 0o640, outIno)
+	afterInvite, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := Revoke(path, "acme", HashToken("seed-token")[:8]); err != nil {
+		t.Fatal(err)
+	}
+	assertOutsideUntouched(t, outside, outBytes, outMode, outIno)
+	assertBakRegular(t, path+".bak", afterInvite, 0o640, outIno)
+}
+
+func snapshotRegular(t *testing.T, path string) ([]byte, os.FileMode, uint64) {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := os.Lstat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !st.Mode().IsRegular() {
+		t.Fatalf("%s is not a regular file", path)
+	}
+	return b, st.Mode(), configInode(t, path)
+}
+
+func assertOutsideUntouched(t *testing.T, path string, data []byte, mode os.FileMode, ino uint64) {
+	t.Helper()
+	got, gotMode, gotIno := snapshotRegular(t, path)
+	if !bytes.Equal(got, data) {
+		t.Fatalf("outside bytes changed: %q", got)
+	}
+	if gotMode != mode {
+		t.Fatalf("outside mode %o, was %o", gotMode, mode)
+	}
+	if gotIno != ino {
+		t.Fatalf("outside inode changed %d -> %d", ino, gotIno)
+	}
+}
+
+func assertBakRegular(t *testing.T, bak string, want []byte, perm os.FileMode, outsideIno uint64) {
+	t.Helper()
+	st, err := os.Lstat(bak)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !st.Mode().IsRegular() || st.Mode()&os.ModeSymlink != 0 {
+		t.Fatalf("bak is not a regular file: %o", st.Mode())
+	}
+	if st.Mode().Perm() != perm {
+		t.Fatalf("bak perm %o", st.Mode().Perm())
+	}
+	if configInode(t, bak) == outsideIno {
+		t.Fatal("bak still names the outside inode")
+	}
+	got, err := os.ReadFile(bak)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Fatal("bak is not the previous config")
+	}
+}
+
 func enrollDeployDir(t *testing.T) string {
 	t.Helper()
 	_, file, _, ok := runtime.Caller(0)

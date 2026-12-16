@@ -14,7 +14,7 @@
 
 | 议题 | 结论 |
 |---|---|
-| 账号归属 | 客户拥有 OA、Telegram Bot、WhatsApp 商业号码；支持解绑与迁移 |
+| 账号归属 | 客户拥有 OA、Telegram Bot、WhatsApp 商业号码；支持解绑与迁移（2026-12-08 起另有共享 iDoris OA 的 S 形态，见 [ADR-0007](adr/0007-shared-idoris-oa.md)） |
 | AI 归属 | 默认 Agent24，调用客户已有 iDoris 模型体系；兼容其他 Agent Host |
 | 模型 | 由现有 Agent/iDoris 体系选择客户本地或已授权外部模型；Bridge 不自行决定上云 |
 | 知识库、工具、记忆 | 现有 Agent24/客户环境维护，不在中心 Relay 复制 |

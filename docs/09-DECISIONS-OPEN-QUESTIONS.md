@@ -8,11 +8,13 @@
 |---|---|---|---|
 | P-01 | 项目为本地 Agent 的**通信服务插件**，不是 AI SaaS/新 Agent 内核 | 已有 Agent24 / iDoris 系统 | ADR-0001 |
 | P-02 | 公网 Relay 独立、常驻、可托管或自部署 | LINE/WhatsApp 等中心平台需可达入口 | 架构/部署 |
-| P-03 | 客户拥有 SNS 账号，默认独立 OA/Bot | 品牌归属、可迁移性、权限边界 | ADR-0002 |
+| P-03 | 客户拥有 SNS 账号，默认独立 OA/Bot（2026-12-08 起另有共享 iDoris OA 的 S 形态，见 ADR-0007） | 品牌归属、可迁移性、权限边界 | ADR-0002、ADR-0007 |
 | P-04 | 可对接非 Agent24 的 Agent Host，标准化 AgentAdapter | 开源生态、不锁特定模型/代理 | 协议 |
 | P-05 | 初期 LINE B 模式，按 LINE→Telegram→WhatsApp 推进 | 泰国真实需求、难度与政策 | 路线 |
 | P-06 | 生产 Rust-only，Agent24/iDoris 保持原有职责 | 避免重写 Agent/模型体系 | 架构 |
 | P-07 | 本仓库当前 Apache-2.0，许可变更需单独审查 | 不背离现有法律文本 | 商业与许可 |
+| P-08 | Bridge/Relay 不托管、不路由模型；AI 能力层由 iDoris 提供（云形态尚无可用上游，属阻塞依赖） | 避免重复 iDoris 的模型管理 | ADR-0006 |
+| P-09 | 接受共享 iDoris OA（S）与客户自有 OA（O、L）并列；S 先做两周实验，生产使用等实验结果 | 普通用户无法自己开 OA | ADR-0007 |
 
 ## B. 建议待 P1-F0 冻结
 
@@ -52,7 +54,7 @@
 | 群消息 prompt injection 导致本地工具执行 | 高 | Agent24 实际 Policy/Approval 强门控，默认只读 |
 | 消息重试造成重复预订/通知/付款 | 高 | end-to-end 幂等，发送 ambiguous 状态禁止盲重投 |
 | WhatsApp 通用 AI 使用违反 Meta 政策 | 高 | 只实现业务用途，客户授权，合规核验 |
-| 本地 Agent 离线致 LINE 免费回复 Token 过期 | 中高 | 明确离线告知/超期策略，用户配置付费 fallback |
+| 本地 Agent 离线致 LINE 免费回复 Token 过期（泰国 2027-02-01 起 Reply 也有月度免费上限，见 ADR-0007） | 中高 | 明确离线告知/超期策略，用户配置付费 fallback |
 | 本地部署难度降低采用率 | 中 | 配对向导、示例配置、诊断页面、可选 Relay 托管 |
 | 竞争平台复制 Relay 基础设施 | 中 | 运维可靠性、合规接入、客户信任/本地市场合作 |
 

@@ -96,6 +96,10 @@ func loadConfig(path string) (*enroll.Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	return configFromBytes(path, b)
+}
+
+func configFromBytes(path string, b []byte) (*enroll.Config, error) {
 	var cfg enroll.Config
 	dec := json.NewDecoder(strings.NewReader(string(b)))
 	dec.DisallowUnknownFields()
@@ -206,11 +210,24 @@ func serveCmd(args []string) error {
 // serving and is logged without the key. The caller must not treat that as a
 // rejected reload: the tenant config has already been swapped.
 func reloadFromDisk(srv *enroll.Server, path string, log *slog.Logger) error {
-	cfg, err := loadConfig(path)
-	if err != nil {
-		return err
+	if path == "" {
+		return errors.New("--config is required")
 	}
-	if err := srv.Reload(*cfg); err != nil {
+	// The file lock stays held through Reload so a Revoke cannot land between
+	// the read and the publish. The key probe below is outside the lock.
+	var cfg *enroll.Config
+	err := enroll.WithLockedRead(path, func(b []byte) error {
+		c, err := configFromBytes(path, b)
+		if err != nil {
+			return err
+		}
+		if err := srv.Reload(*c); err != nil {
+			return err
+		}
+		cfg = c
+		return nil
+	})
+	if err != nil {
 		return err
 	}
 	reloadHeadscaleKey(srv, cfg, log)

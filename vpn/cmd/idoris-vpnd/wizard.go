@@ -434,7 +434,11 @@ func (d *deps) applyCmd(args []string) error {
 	if d.host.IsRoot() {
 		return d.applyPrivileged(*planPath)
 	}
-	raw, err := d.host.ReadFile(*planPath)
+	// Open the plan once before parsing it. A fifo must not block a
+	// noninteractive apply. There is no prompt here: a plan that fails the
+	// binding check is refused, so automation and the local UI are not left
+	// waiting on stdin.
+	raw, err := requireRegular(d.host, *planPath, "plan file")
 	if err != nil {
 		return err
 	}
@@ -442,17 +446,27 @@ func (d *deps) applyCmd(args []string) error {
 	if err != nil {
 		return err
 	}
+	// The plan file is not authority. Refuse before opening the token.
+	if err := gateway.CheckPlanReplay(plan, *planPath, d.host, *replace); err != nil {
+		return err
+	}
 	token := ""
 	if plan.TokenFile != "" {
-		if b, err := d.host.ReadFile(plan.TokenFile); err == nil {
-			token = strings.TrimSpace(string(b))
+		// CheckPlanReplay binds the resolved path. Read that file, not the
+		// raw relative token_file, or the working directory supplies the bytes.
+		tokenPath := gateway.CanonicalTokenPath(plan.ConfigPath, plan.TokenFile)
+		b, err := requireRegular(d.host, tokenPath, "token file")
+		if err != nil {
+			return err
 		}
+		token = strings.TrimSpace(string(b))
 	}
 	if token != "" && bytes.Contains(raw, []byte(token)) {
 		return errors.New("gateway apply: refusing a plan file that contains the enrollment token")
 	}
 	res, err := gateway.Apply(plan, d.host, gateway.ApplyOptions{
 		Token: token, NoService: *noService, PlanPath: *planPath, ReplaceExisting: *replace,
+		Replay: true,
 	})
 	if err != nil {
 		return err
@@ -799,6 +813,29 @@ func (d *deps) confirmAuthority(authority, expect string, yes bool) error {
 		return errors.New("not applied")
 	}
 	return nil
+}
+
+// requireRegular returns the bytes of one regular file. The real host opens
+// it once (O_RDONLY|O_NOFOLLOW|O_NONBLOCK), fstats that descriptor, and
+// reads it only when it is a regular file with a single link.
+func requireRegular(host fileHost, path, what string) ([]byte, error) {
+	if _, ok := host.(osHost); ok {
+		return gateway.OpenRegular(path, what)
+	}
+	info, err := host.Lstat(path)
+	if err != nil {
+		return nil, fmt.Errorf("gateway apply: %s: %w", what, err)
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		return nil, fmt.Errorf("gateway apply: %s is a symlink", what)
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("gateway apply: %s is not a regular file", what)
+	}
+	if gateway.ExtraLink(info) {
+		return nil, fmt.Errorf("gateway apply: %s has more than one link", what)
+	}
+	return host.ReadFile(path)
 }
 
 func credentialRole(opt joinOpt) string {

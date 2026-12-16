@@ -20,8 +20,8 @@ import (
 // switch the URL of this same config; it does not adopt a new config_path
 // or a different token file.
 //
-// The token file is stated, not read. A fifo or other special file is
-// refused before anyone opens it.
+// A fifo or other special file is refused before a blocking read.
+// A hard link is refused on the opened descriptor.
 func CheckPlanReplay(plan Plan, planPath string, host Host, replace bool) error {
 	if host == nil {
 		return errors.New("gateway: host is nil")
@@ -90,9 +90,10 @@ func CheckPlanReplay(plan Plan, planPath string, host Host, replace bool) error 
 	return nil
 }
 
-// lstatRegular refuses a missing path, a symlink, and any non-regular file.
-// Stat would follow the symlink and report the target, which lets a plan name
-// a link inside the config directory and read a token that lives elsewhere.
+// lstatRegular refuses a missing path, a symlink, a hard link, and any
+// non-regular file. Stat would follow a symlink. On a real file the
+// decision is fstat of an O_NOFOLLOW open, so another name cannot stand
+// in for the file that was checked.
 func lstatRegular(host Host, path, what string) error {
 	info, err := host.Lstat(path)
 	if err != nil {
@@ -106,6 +107,11 @@ func lstatRegular(host Host, path, what string) error {
 	}
 	if !info.Mode().IsRegular() {
 		return fmt.Errorf("gateway: %s is not a regular file", what)
+	}
+	if _, real := fileLinkCount(info); real {
+		if err := checkOpened(path, what); err != nil {
+			return err
+		}
 	}
 	return nil
 }

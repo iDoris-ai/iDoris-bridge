@@ -813,6 +813,34 @@ func TestGatewayApplyRejectsSymlinkPlanOnDisk(t *testing.T) {
 	}
 }
 
+func TestGatewayApplyRejectsHardlinkPlanOnDisk(t *testing.T) {
+	dir := t.TempDir()
+	real := filepath.Join(dir, "real-plan.json")
+	if err := os.WriteFile(real, []byte("{\"role\":\"member\"}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "plan.json")
+	if err := os.Link(real, link); err != nil {
+		t.Fatal(err)
+	}
+	d := deps{
+		stdin: strings.NewReader(""), stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{},
+		host: osHost{},
+	}
+	err := gatewayCmd([]string{"apply", "--plan", link}, d)
+	if err == nil || !strings.Contains(err.Error(), "more than one link") {
+		t.Fatalf("%v", err)
+	}
+	single := filepath.Join(dir, "single-plan.json")
+	if err := os.WriteFile(single, []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err = gatewayCmd([]string{"apply", "--plan", single}, d)
+	if err != nil && strings.Contains(err.Error(), "more than one link") {
+		t.Fatal(err)
+	}
+}
+
 func TestGatewayApplyRejectsSpecialPlanFile(t *testing.T) {
 	const (
 		goodTok  = "/home/acme/.idoris/enroll.token"

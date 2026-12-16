@@ -434,13 +434,11 @@ func (d *deps) applyCmd(args []string) error {
 	if d.host.IsRoot() {
 		return d.applyPrivileged(*planPath)
 	}
-	// Stat before ReadFile. A fifo plan would block a noninteractive apply.
-	// There is no prompt here: a plan that fails the binding check is refused,
-	// so automation and the local UI are not left waiting on stdin.
-	if err := requireRegular(d.host, *planPath, "plan file"); err != nil {
-		return err
-	}
-	raw, err := d.host.ReadFile(*planPath)
+	// Open the plan once before parsing it. A fifo must not block a
+	// noninteractive apply. There is no prompt here: a plan that fails the
+	// binding check is refused, so automation and the local UI are not left
+	// waiting on stdin.
+	raw, err := requireRegular(d.host, *planPath, "plan file")
 	if err != nil {
 		return err
 	}
@@ -457,10 +455,7 @@ func (d *deps) applyCmd(args []string) error {
 		// CheckPlanReplay binds the resolved path. Read that file, not the
 		// raw relative token_file, or the working directory supplies the bytes.
 		tokenPath := gateway.CanonicalTokenPath(plan.ConfigPath, plan.TokenFile)
-		if err := requireRegular(d.host, tokenPath, "token file"); err != nil {
-			return err
-		}
-		b, err := d.host.ReadFile(tokenPath)
+		b, err := requireRegular(d.host, tokenPath, "token file")
 		if err != nil {
 			return err
 		}
@@ -820,21 +815,27 @@ func (d *deps) confirmAuthority(authority, expect string, yes bool) error {
 	return nil
 }
 
-// requireRegular refuses a symlink, a fifo, or anything else that is not a
-// regular file. Lstat does not follow a link and does not open a fifo, so
-// this returns instead of reading the target or blocking.
-func requireRegular(host fileHost, path, what string) error {
+// requireRegular returns the bytes of one regular file. The real host opens
+// it once (O_RDONLY|O_NOFOLLOW|O_NONBLOCK), fstats that descriptor, and
+// reads it only when it is a regular file with a single link.
+func requireRegular(host fileHost, path, what string) ([]byte, error) {
+	if _, ok := host.(osHost); ok {
+		return gateway.OpenRegular(path, what)
+	}
 	info, err := host.Lstat(path)
 	if err != nil {
-		return fmt.Errorf("gateway apply: %s: %w", what, err)
+		return nil, fmt.Errorf("gateway apply: %s: %w", what, err)
 	}
 	if info.Mode()&os.ModeSymlink != 0 {
-		return fmt.Errorf("gateway apply: %s is a symlink", what)
+		return nil, fmt.Errorf("gateway apply: %s is a symlink", what)
 	}
 	if !info.Mode().IsRegular() {
-		return fmt.Errorf("gateway apply: %s is not a regular file", what)
+		return nil, fmt.Errorf("gateway apply: %s is not a regular file", what)
 	}
-	return nil
+	if gateway.ExtraLink(info) {
+		return nil, fmt.Errorf("gateway apply: %s has more than one link", what)
+	}
+	return host.ReadFile(path)
 }
 
 func credentialRole(opt joinOpt) string {

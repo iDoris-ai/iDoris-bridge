@@ -357,6 +357,55 @@ func TestPlanReplayRejectsTokenSymlinkOnDisk(t *testing.T) {
 	}
 }
 
+func TestPlanReplayRejectsTokenHardlinkOnDisk(t *testing.T) {
+	dir := t.TempDir()
+	secret := filepath.Join(dir, "outside", "secret")
+	if err := os.Mkdir(filepath.Dir(secret), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(secret, []byte(replayToken+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfgDir := filepath.Join(dir, "cfg")
+	if err := os.Mkdir(cfgDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	token := filepath.Join(cfgDir, "enroll.token")
+	if err := os.Link(secret, token); err != nil {
+		t.Fatal(err)
+	}
+	cfg := filepath.Join(cfgDir, "vpn.json")
+	body := "{\n  \"enroll_url\": \"https://enroll.good\",\n  \"enroll_token_file\": \"" + token + "\"\n}\n"
+	if err := os.WriteFile(cfg, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	planPath := PathsFor("", cfg).Plan
+	p := replayMemberPlan(t, "https://enroll.good", cfg, token)
+	err := CheckPlanReplay(p, planPath, replayDiskHost{}, false)
+	if err == nil || !strings.Contains(err.Error(), "more than one link") || !strings.Contains(err.Error(), token) {
+		t.Fatalf("%v", err)
+	}
+	got, readErr := os.ReadFile(secret)
+	if readErr != nil || string(got) != replayToken+"\n" {
+		t.Fatalf("secret changed: %v %q", readErr, got)
+	}
+
+	// One name is still accepted. Removing the link-count check turns the
+	// hardlink case above into a nil error.
+	single := filepath.Join(cfgDir, "single.token")
+	if err := os.WriteFile(single, []byte(replayToken+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	singleBody := "{\n  \"enroll_url\": \"https://enroll.good\",\n  \"enroll_token_file\": \"" + single + "\"\n}\n"
+	if err := os.WriteFile(cfg, []byte(singleBody), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	okPlan := replayMemberPlan(t, "https://enroll.good", cfg, single)
+	if err := CheckPlanReplay(okPlan, planPath, replayDiskHost{}, false); err != nil {
+		t.Fatal(err)
+	}
+}
+
 type replayDiskHost struct{}
 
 func (replayDiskHost) WriteFile(path string, data []byte, mode os.FileMode) error {

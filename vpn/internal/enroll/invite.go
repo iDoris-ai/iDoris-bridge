@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -15,11 +16,14 @@ import (
 	"github.com/iDoris-ai/iDoris-bridge/vpn/internal/join"
 )
 
-// failDiskWrite and afterTruncate are test seams. Production leaves both nil.
-// afterTruncate runs after O_TRUNC, while the caller still holds the config lock.
+// failDiskWrite, afterTruncate and beforeBakRename are test seams. Production
+// leaves all three nil. afterTruncate runs after the truncate, before the
+// write, while the caller still holds the config lock. beforeBakRename runs in
+// writeBak after the temp backup is fsynced and before it is renamed to .bak.
 var (
-	failDiskWrite func() error
-	afterTruncate func()
+	failDiskWrite   func() error
+	afterTruncate   func()
+	beforeBakRename func()
 )
 
 // configPath is the path with symlinks removed, so a config and an alias share
@@ -37,11 +41,26 @@ func configPath(path string) (string, error) {
 // Any other undecodable bytes are left on disk for parseConfig to reject.
 // LoadFile does not take the config lock. SIGHUP calls ReadFileLocked.
 func LoadFile(path string) (*Config, error) {
-	b, err := readConfigBytes(path)
+	resolved, err := configPath(path)
 	if err != nil {
 		return nil, err
 	}
-	return parseConfig(b)
+	cfg, _, err := loadFileStat(resolved)
+	return cfg, err
+}
+
+// loadFileStat is LoadFile plus the fstat of the inode it read. updateConfig
+// passes that to saveFile so the write lands only in the same inode.
+func loadFileStat(resolved string) (*Config, os.FileInfo, error) {
+	b, st, err := readConfigFileAt(resolved)
+	if err != nil {
+		return nil, nil, err
+	}
+	cfg, err := parseConfig(b)
+	if err != nil {
+		return nil, nil, err
+	}
+	return cfg, st, nil
 }
 
 // ReadFileLocked reads the config under the same lock Invite and Revoke hold.
@@ -154,32 +173,62 @@ func readConfigBytes(path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	b, err := os.ReadFile(resolved) //nolint:gosec // path is the operator-chosen enroll config
+	b, _, err := readConfigFileAt(resolved)
+	return b, err
+}
+
+// readConfigFileAt returns the config bytes and the fstat of the inode they
+// were read from (the same inode a .bak restore writes into). resolved comes
+// from configPath and is not resolved again: a symlink swapped in since then
+// is refused by O_NOFOLLOW instead of followed.
+func readConfigFileAt(resolved string) ([]byte, os.FileInfo, error) {
+	f, st, err := openNoFollow(resolved, os.O_RDONLY)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	defer func() { _ = f.Close() }()
+	b, err := io.ReadAll(f)
+	if err != nil {
+		return nil, nil, err
 	}
 	if decodesConfig(b) {
-		return b, nil
+		return b, st, nil
 	}
 	// An empty file is the window after O_TRUNC and before Write. Other
 	// undecodable bytes stay on disk. Replacing them from .bak would publish
 	// the previous bytes again, including a hash a completed Revoke removed.
 	if len(b) != 0 {
-		return b, nil
+		return b, st, nil
 	}
-	bak, berr := os.ReadFile(resolved + ".bak") //nolint:gosec // backup beside the canonical config
+	// A .bak that is a symlink, a hard link or not a regular file is treated
+	// like a missing one: its bytes could belong to another file.
+	bak, berr := readSingleRegular(resolved + ".bak")
 	if berr != nil {
-		return b, nil
+		return b, st, nil
 	}
 	if _, perr := parseConfig(bak); perr != nil {
-		return b, nil
+		return b, st, nil
 	}
 	// Restore into the same inode. writeInPlace would copy the broken bytes
 	// over the good backup before writing it back.
-	if rerr := restoreInPlace(resolved, bak); rerr != nil {
-		return nil, rerr
+	if rerr := restoreInPlace(resolved, st, bak); rerr != nil {
+		return nil, nil, rerr
 	}
-	return bak, nil
+	return bak, st, nil
+}
+
+// readSingleRegular reads path without following a final symlink and only
+// when it is a regular file with one link.
+func readSingleRegular(path string) ([]byte, error) {
+	f, st, err := openNoFollow(path, os.O_RDONLY)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	if err := requireSingleLink(path, st); err != nil {
+		return nil, err
+	}
+	return io.ReadAll(f)
 }
 
 func decodesConfig(b []byte) bool {
@@ -209,6 +258,16 @@ func parseConfig(b []byte) (*Config, error) {
 // The caller must already hold the config lock. The plaintext of any
 // enrollment token is not part of cfg.
 func SaveFile(path string, cfg *Config) error {
+	resolved, err := configPath(path)
+	if err != nil {
+		return err
+	}
+	return saveFileAt(resolved, cfg, nil)
+}
+
+// saveFileAt writes to the already resolved config, and only into the inode
+// whose fstat is want when want is set.
+func saveFileAt(resolved string, cfg *Config, want os.FileInfo) error {
 	if cfg == nil {
 		return errors.New("enroll: config is nil")
 	}
@@ -221,31 +280,41 @@ func SaveFile(path string, cfg *Config) error {
 	if err := enc.Encode(cfg); err != nil {
 		return err
 	}
-	return writeInPlace(path, buf.Bytes())
+	return writeInPlaceAt(resolved, buf.Bytes(), want)
 }
 
 // writeInPlace truncates the existing inode. rename would leave a single-file
 // bind mount serving the old file after SIGHUP. The .bak is fsynced before the
 // truncate so a crash mid-write can be restored. It is the previous bytes,
 // including a hash a completed revoke has already removed.
-func writeInPlace(path string, data []byte) error {
-	resolved, err := configPath(path)
+//
+// The resolved config is opened once, without following a symlink, and must
+// be a regular file with one link. The read, the truncate, the write, the
+// fsync, the chown and any rollback all go through that fd, so swapping the
+// name for a link to another file while the .bak is written changes nothing.
+// resolved comes from configPath and is not resolved again. When want is
+// set, the fd must also be the inode the caller read under the lock.
+func writeInPlaceAt(resolved string, data []byte, want os.FileInfo) error {
+	f, st, err := openNoFollow(resolved, os.O_RDWR)
 	if err != nil {
 		return err
 	}
-	st, err := os.Stat(resolved) //nolint:gosec // path is the operator-chosen enroll config
-	if err != nil {
+	defer func() { _ = f.Close() }()
+	if err := requireSingleLink(resolved, st); err != nil {
 		return err
 	}
-	original, err := os.ReadFile(resolved) //nolint:gosec // path is the operator-chosen enroll config
+	if want != nil && !os.SameFile(want, st) {
+		return fmt.Errorf("enroll: config %s was replaced after it was read, refusing to write", resolved)
+	}
+	original, err := io.ReadAll(f)
 	if err != nil {
 		return err
 	}
 	if err := writeBak(resolved+".bak", original, st.Mode().Perm(), resolved, st); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(resolved, os.O_WRONLY|os.O_TRUNC, 0) //nolint:gosec // rewrite the same inode, including through a symlink
-	if err != nil {
+	if err := f.Truncate(0); err != nil {
+		_ = rewriteFD(f, original)
 		return err
 	}
 	if afterTruncate != nil {
@@ -256,7 +325,7 @@ func writeInPlace(path string, data []byte) error {
 		werr = failDiskWrite()
 	}
 	if werr == nil {
-		_, werr = f.Write(data)
+		_, werr = f.WriteAt(data, 0)
 	}
 	if werr == nil {
 		werr = f.Sync()
@@ -264,16 +333,25 @@ func writeInPlace(path string, data []byte) error {
 	if werr == nil {
 		werr = preserveOwner(resolved, f, st)
 	}
-	cerr := f.Close()
 	if werr != nil {
-		_ = restoreInPlace(resolved, original)
+		_ = rewriteFD(f, original)
 		return werr
 	}
-	if cerr != nil {
-		_ = restoreInPlace(resolved, original)
-		return cerr
+	// The new bytes are fsynced. A close error after that is reported, but
+	// there is no fd left to roll back through, and reopening by name is
+	// what this function must not do.
+	return f.Close()
+}
+
+// rewriteFD replaces the whole content of f with data and fsyncs it.
+func rewriteFD(f *os.File, data []byte) error {
+	if err := f.Truncate(0); err != nil {
+		return err
 	}
-	return nil
+	if _, err := f.WriteAt(data, 0); err != nil {
+		return err
+	}
+	return f.Sync()
 }
 
 // writeBak stores the previous bytes at path. They go to a new file created
@@ -315,6 +393,9 @@ func writeBak(path string, data []byte, mode os.FileMode, cfgPath string, st os.
 	if cerr != nil {
 		return cerr
 	}
+	if beforeBakRename != nil {
+		beforeBakRename()
+	}
 	if err := os.Rename(name, path); err != nil { //nolint:gosec // G703: both names are inside the config directory
 		return err
 	}
@@ -340,15 +421,28 @@ func syncDir(dir string) error {
 	return cerr
 }
 
-func restoreInPlace(path string, data []byte) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_TRUNC, 0) //nolint:gosec // restore the same inode
+// restoreInPlace writes data into the empty config that readConfigBytes read
+// through the fd whose fstat is want. It opens the name again for writing
+// without following a symlink, and writes only when that is the same inode,
+// with one link and still empty.
+func restoreInPlace(path string, want os.FileInfo, data []byte) error {
+	f, st, err := openNoFollow(path, os.O_RDWR)
 	if err != nil {
 		return err
 	}
-	_, werr := f.Write(data)
-	if werr == nil {
-		werr = f.Sync()
+	if err := requireSingleLink(path, st); err != nil {
+		_ = f.Close()
+		return err
 	}
+	if !os.SameFile(want, st) {
+		_ = f.Close()
+		return fmt.Errorf("enroll: config %s was replaced during restore", path)
+	}
+	if st.Size() != 0 {
+		_ = f.Close()
+		return fmt.Errorf("enroll: config %s changed during restore", path)
+	}
+	werr := rewriteFD(f, data)
 	cerr := f.Close()
 	if werr != nil {
 		return werr

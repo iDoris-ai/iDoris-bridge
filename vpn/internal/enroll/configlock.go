@@ -20,18 +20,32 @@ func lockUnavailable(lockPath string, err error) error {
 // production, and a nil hook is not called.
 var rmwAfterLoad func()
 
+// afterConfigLock is a test seam between taking the lock and reading the
+// config in updateConfig. It is nil in production.
+var afterConfigLock func()
+
 // updateConfig holds the config lock for the whole read-modify-write.
 // fn may return an error to leave the file untouched.
 func updateConfig(path string, fn func(*Config) error) error {
 	if err := refuseForeignConfig(path); err != nil {
 		return err
 	}
-	release, err := acquireConfigLock(path)
+	// Resolve once. The lock, the read and the write all use this name, and
+	// the read and the write open it with O_NOFOLLOW, so a symlink swapped in
+	// later is refused rather than resolved to another file.
+	resolved, err := configPath(path)
+	if err != nil {
+		return err
+	}
+	release, err := acquireConfigLockAt(path, resolved)
 	if err != nil {
 		return err
 	}
 	defer release()
-	cfg, err := LoadFile(path)
+	if afterConfigLock != nil {
+		afterConfigLock()
+	}
+	cfg, st, err := loadFileStat(resolved)
 	if err != nil {
 		return err
 	}
@@ -41,7 +55,7 @@ func updateConfig(path string, fn func(*Config) error) error {
 	if rmwAfterLoad != nil {
 		rmwAfterLoad()
 	}
-	return SaveFile(path, cfg)
+	return saveFileAt(resolved, cfg, st)
 }
 
 // withConfigLock serializes a read of path with concurrent updates. It does

@@ -30,8 +30,8 @@ jobs:
           set -eu
           # Use the full ref name. A tag named origin/main would otherwise
           # be resolved first, because refs/tags comes before refs/remotes.
-          git fetch --no-tags origin main:refs/remotes/origin/main
-          git rev-parse --verify --quiet refs/remotes/origin/main^{commit} >/dev/null
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          git rev-parse --verify --quiet "refs/remotes/origin/main^{commit}" >/dev/null
           if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
             echo "::error::$GITHUB_SHA (tag $GITHUB_REF_NAME) is not reachable from origin/main"
             exit 1

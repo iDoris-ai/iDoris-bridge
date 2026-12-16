@@ -13,6 +13,13 @@ func acquireConfigLock(path string) (func(), error) {
 	if err != nil {
 		return nil, err
 	}
+	return acquireConfigLockAt(path, resolved)
+}
+
+// acquireConfigLockAt is acquireConfigLock for a path the caller already
+// resolved with configPath. updateConfig resolves once and uses the same
+// name for the lock, the read and the write.
+func acquireConfigLockAt(path, resolved string) (func(), error) {
 	lockPath := resolved + ".lock"
 	f, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o600) //nolint:gosec // lock sits beside the operator-chosen config
 	if err != nil {

@@ -18,6 +18,13 @@ func acquireConfigLock(path string) (func(), error) {
 	if err != nil {
 		return nil, err
 	}
+	return acquireConfigLockAt(path, resolved)
+}
+
+// acquireConfigLockAt is acquireConfigLock for a path the caller already
+// resolved with configPath. updateConfig resolves once and uses the same
+// name for the lock, the read and the write.
+func acquireConfigLockAt(path, resolved string) (func(), error) {
 	lockPath := resolved + ".lock"
 	f, created, err := openConfigLock(lockPath)
 	if err != nil {
@@ -51,27 +58,45 @@ func acquireConfigLock(path string) (func(), error) {
 }
 
 // openConfigLock creates the lock only when it is absent, and reports that
-// fact so the caller can chown a lock this process just created.
+// fact so the caller can chown a lock this process just created. An existing
+// lock is opened without following a symlink and must be a regular file with
+// one link; the caller chmods it, and that must not reach another file.
 func openConfigLock(lockPath string) (*os.File, bool, error) {
-	f, err := os.OpenFile(lockPath, os.O_RDWR, 0) //nolint:gosec // lock sits beside the operator-chosen config
+	f, err := openExistingLock(lockPath)
 	if err == nil {
 		return f, false, nil
 	}
 	if !os.IsNotExist(err) {
 		return nil, false, err
 	}
-	f, err = os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600) //nolint:gosec // lock sits beside the operator-chosen config
+	// O_EXCL with O_CREATE fails on any existing name, a symlink included.
+	f, err = os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_RDWR|syscall.O_NOFOLLOW, 0o600) //nolint:gosec // lock sits beside the operator-chosen config
 	if err == nil {
 		return f, true, nil
 	}
 	if !os.IsExist(err) {
 		return nil, false, err
 	}
-	f, err = os.OpenFile(lockPath, os.O_RDWR, 0) //nolint:gosec // lock sits beside the operator-chosen config
+	f, err = openExistingLock(lockPath)
 	if err != nil {
 		return nil, false, err
 	}
 	return f, false, nil
+}
+
+// openExistingLock opens lockPath with O_NOFOLLOW and refuses anything but a
+// regular file with one link. A missing file keeps its *PathError so
+// os.IsNotExist and os.IsPermission still work on the result.
+func openExistingLock(lockPath string) (*os.File, error) {
+	f, st, err := openNoFollow(lockPath, os.O_RDWR)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireSingleLink(lockPath, st); err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	return f, nil
 }
 
 // acquireConfigLockRead flocks an existing lock file. A missing file is not
@@ -83,7 +108,7 @@ func acquireConfigLockRead(path string) (func(), error) {
 		return nil, err
 	}
 	lockPath := resolved + ".lock"
-	f, err := os.OpenFile(lockPath, os.O_RDWR, 0) //nolint:gosec // lock sits beside the operator-chosen config
+	f, err := openExistingLock(lockPath)
 	if err != nil {
 		return nil, lockUnavailable(lockPath, err)
 	}

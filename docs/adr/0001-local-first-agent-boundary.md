@@ -19,7 +19,7 @@ Provide a **Relay** (public webhook verification, queued delivery, device pairin
 
 ## Alternatives rejected
 
-1. Single all-customers iDoris Bot: good demo but wrong merchant identity and ownership.
+1. Single all-customers iDoris Bot: good demo but wrong merchant identity and ownership. *(2026-12-08: still rejected for merchant-facing customer service; a shared iDoris OA is now accepted as form S for individuals and team groups, see [ADR-0007](0007-shared-idoris-oa.md).)*
 2. Fully cloud-hosted Agent SaaS: outside project scope.
 3. Require inbound ports on customer machines: operationally unsafe and impractical for small merchants.
 

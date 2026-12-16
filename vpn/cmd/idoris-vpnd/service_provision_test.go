@@ -304,6 +304,177 @@ func TestPS1UnownedExistingDirIsNotChanged(t *testing.T) {
 	assertMode(t, node, 0o700)
 }
 
+// TestPS1WritableAncestorOfExistingLeafIsRejected is the regression test for
+// the review's blocking item: an existing leaf under a user-writable ancestor
+// (0777 non-sticky parent, or a group-writable grandparent) must not be
+// adopted, whether or not the leaf exists yet.
+func TestPS1WritableAncestorOfExistingLeafIsRejected(t *testing.T) {
+	cases := []struct {
+		name     string
+		cfg      string
+		relLeaf  string
+		leafMode os.FileMode
+		leafOK   bool // whether the leaf exists before provisioning
+		wantErr  string
+	}{
+		{name: "existing leaf under world-writable parent", cfg: `{"state_dir":"/home/alice/idoris"}`, relLeaf: "home/alice/idoris", leafMode: 0o755, leafOK: true, wantErr: "world-writable"},
+		{name: "existing leaf under group-writable grandparent", cfg: `{"state_dir":"/custom/idoris"}`, relLeaf: "custom/idoris", leafMode: 0o755, leafOK: true, wantErr: "group- or world-writable"},
+		{name: "missing leaf under world-writable grandparent", cfg: `{"state_dir":"/ww/ok/idoris"}`, relLeaf: "ww/ok/idoris", leafMode: 0o755, leafOK: false, wantErr: "world-writable"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			// The writable ancestor: 0777 for the world-writable cases,
+			// 0775 for the group-writable grandparent case.
+			writable := filepath.Join(root, "home", "alice")
+			if tc.name == "existing leaf under group-writable grandparent" {
+				writable = filepath.Join(root, "custom")
+			} else if tc.name == "missing leaf under world-writable grandparent" {
+				writable = filepath.Join(root, "ww")
+			}
+			if err := os.MkdirAll(writable, 0o777); err != nil {
+				t.Fatal(err)
+			}
+			wantPerm := os.FileMode(0o777)
+			if tc.name == "existing leaf under group-writable grandparent" {
+				wantPerm = 0o775
+			}
+			if err := os.Chmod(writable, wantPerm); err != nil {
+				t.Fatal(err)
+			}
+			if tc.name == "missing leaf under world-writable grandparent" {
+				ok := filepath.Join(writable, "ok")
+				if err := os.Mkdir(ok, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Chmod(ok, 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			leaf := filepath.Join(root, tc.relLeaf)
+			if tc.leafOK {
+				if err := os.MkdirAll(leaf, tc.leafMode); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Chmod(leaf, tc.leafMode); err != nil {
+					t.Fatal(err)
+				}
+			}
+			prev := chownSystemRoot
+			var owned []string
+			chownSystemRoot = func(p string) error {
+				owned = append(owned, p)
+				return nil
+			}
+			t.Cleanup(func() { chownSystemRoot = prev })
+
+			cfg := []byte(tc.cfg)
+			err := preflightSystemPaths(root, cfg)
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("preflight err %v, want it to mention %q", err, tc.wantErr)
+			}
+			err = provisionSystemPaths(root, cfg)
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("provision err %v, want it to mention %q", err, tc.wantErr)
+			}
+			if containsPath(owned, leaf) {
+				t.Fatalf("chowned a leaf under a writable ancestor: %v", owned)
+			}
+			if tc.leafOK {
+				assertMode(t, leaf, tc.leafMode)
+			} else if _, err := os.Lstat(leaf); !os.IsNotExist(err) {
+				t.Fatalf("created a directory under a writable ancestor: %v", err)
+			}
+			assertMode(t, writable, wantPerm)
+		})
+	}
+}
+
+// TestPS1ExistingLeafUnderWritableAncestorIsRejected is the reviewer's
+// blocking case: an existing leaf under a user-writable ancestor must be
+// refused even though the leaf itself is owned by the installer, because the
+// ancestor's writer can later rename and replace the adopted leaf.
+func TestPS1ExistingLeafUnderWritableAncestorIsRejected(t *testing.T) {
+	cases := []struct {
+		name string
+		rel  string
+		// mode applied to the ancestor that must fail the trust check
+		ancestorMode os.FileMode
+		// path of the offending ancestor relative to root
+		ancestor string
+	}{
+		{name: "existing leaf under 0777 parent", rel: "custom/idoris", ancestor: "custom", ancestorMode: 0o777},
+		{name: "existing leaf under group-writable parent", rel: "custom/idoris", ancestor: "custom", ancestorMode: 0o770},
+		{name: "existing leaf under 0777 grandparent", rel: "var/lib/idoris", ancestor: "var", ancestorMode: 0o777},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			ancestor := filepath.Join(root, tc.ancestor)
+			if err := os.MkdirAll(ancestor, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Chmod(ancestor, tc.ancestorMode); err != nil {
+				t.Fatal(err)
+			}
+			leaf := filepath.Join(root, tc.rel)
+			if err := os.MkdirAll(leaf, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Chmod(leaf, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			prev := chownSystemRoot
+			var owned []string
+			chownSystemRoot = func(p string) error {
+				owned = append(owned, p)
+				return nil
+			}
+			t.Cleanup(func() { chownSystemRoot = prev })
+
+			cfg := []byte(`{"state_dir":"/` + tc.rel + `"}`)
+			if err := preflightSystemPaths(root, cfg); err == nil || !strings.Contains(err.Error(), "writable") {
+				t.Fatalf("preflight err %v", err)
+			}
+			assertMode(t, leaf, 0o700)
+			err := provisionSystemPaths(root, cfg)
+			if err == nil || !strings.Contains(err.Error(), "writable") {
+				t.Fatalf("provision err %v", err)
+			}
+			assertMode(t, leaf, 0o700)
+			assertMode(t, ancestor, tc.ancestorMode)
+			if containsPath(owned, leaf) {
+				t.Fatalf("chowned leaf under a writable ancestor: %v", owned)
+			}
+		})
+	}
+}
+
+// TestPS1MissingLeafUnderGroupWritableParentIsRejected covers the missing-tail
+// branch: rejectUntrustedParent must refuse a group-writable immediate
+// parent, not only a world-writable one.
+func TestPS1MissingLeafUnderGroupWritableParentIsRejected(t *testing.T) {
+	root := t.TempDir()
+	parent := filepath.Join(root, "custom-gw")
+	if err := os.Mkdir(parent, 0o770); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(parent, 0o770); err != nil {
+		t.Fatal(err)
+	}
+	prev := chownSystemRoot
+	chownSystemRoot = func(string) error { return nil }
+	t.Cleanup(func() { chownSystemRoot = prev })
+	err := provisionSystemPaths(root, []byte(`{"state_dir":"/custom-gw/idoris"}`))
+	if err == nil || !strings.Contains(err.Error(), "writable") {
+		t.Fatalf("provision err %v", err)
+	}
+	assertMode(t, parent, 0o770)
+	if _, err := os.Lstat(filepath.Join(parent, "idoris")); !os.IsNotExist(err) {
+		t.Fatalf("created a directory under a group-writable parent: %v", err)
+	}
+}
+
 func assertMode(t *testing.T, path string, mode os.FileMode) {
 	t.Helper()
 	st, err := os.Lstat(path)

@@ -43,11 +43,13 @@ func provisionDest(root, logical string) string {
 }
 
 // rejectProvisionTree walks the configured path under root with Lstat.
-// A symlink is refused. A missing tail is allowed only when its parent is a
-// real directory the installer owns and that directory is not world-writable.
-// An existing service directory the installer owns is allowed so a reinstall
-// can keep it. Host ancestors above root are not inspected: on macOS /var is
-// a symlink, and tests pass a temp directory as root.
+// A symlink is refused. Every existing ancestor of the path, whether or not
+// the leaf exists, must be a real directory the installer owns and must not
+// be group- or world-writable. A missing tail is additionally allowed only
+// when its immediate parent passes the same trust check. An existing service
+// directory the installer owns is allowed so a reinstall can keep it. Host
+// ancestors above root are not inspected: on macOS /var is a symlink, and
+// tests pass a temp directory as root.
 func rejectProvisionTree(root, logical string) error {
 	logical = path.Clean(logical)
 	rel := strings.TrimPrefix(logical, "/")
@@ -80,10 +82,26 @@ func rejectProvisionTree(root, logical string) error {
 			return fmt.Errorf("config: %s is not a directory", next)
 		}
 		last := seen == len(parts)
-		if last && !dirOwnedByInstaller(fi) {
-			return fmt.Errorf("config: %s exists and is not owned by the installer; refusing to change it", next)
+		if last {
+			if !dirOwnedByInstaller(fi) {
+				return fmt.Errorf("config: %s exists and is not owned by the installer; refusing to change it", next)
+			}
+		} else if err := rejectUntrustedAncestor(fi, next, logical); err != nil {
+			return err
 		}
 		acc = next
+	}
+	return nil
+}
+
+// rejectUntrustedAncestor refuses an existing ancestor of a provision path
+// that another local user could write to or that the installer does not own.
+func rejectUntrustedAncestor(fi os.FileInfo, dir, logical string) error {
+	if fi.Mode().Perm()&0o022 != 0 {
+		return fmt.Errorf("config: %s is a group- or world-writable ancestor of %s. The system service will not provision under it", dir, logical)
+	}
+	if !dirOwnedByInstaller(fi) {
+		return fmt.Errorf("config: %s is not owned by the installer; refusing to change it", dir)
 	}
 	return nil
 }
@@ -102,8 +120,8 @@ func rejectUntrustedParent(parent, logical string) error {
 	if !fi.IsDir() {
 		return fmt.Errorf("config: %s is not a directory", parent)
 	}
-	if fi.Mode().Perm()&0o002 != 0 {
-		return fmt.Errorf("config: %s is under a world-writable directory. The system service will not create it", logical)
+	if fi.Mode().Perm()&0o022 != 0 {
+		return fmt.Errorf("config: %s is under a group- or world-writable directory. The system service will not create it", logical)
 	}
 	if !dirOwnedByInstaller(fi) {
 		return fmt.Errorf("config: %s is under a directory the installer does not own; refusing to change it", logical)

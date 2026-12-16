@@ -327,9 +327,10 @@ func TestPS1WritableAncestorOfExistingLeafIsRejected(t *testing.T) {
 			// The writable ancestor: 0777 for the world-writable cases,
 			// 0775 for the group-writable grandparent case.
 			writable := filepath.Join(root, "home", "alice")
-			if tc.name == "existing leaf under group-writable grandparent" {
+			switch tc.name {
+			case "existing leaf under group-writable grandparent":
 				writable = filepath.Join(root, "custom")
-			} else if tc.name == "missing leaf under world-writable grandparent" {
+			case "missing leaf under world-writable grandparent":
 				writable = filepath.Join(root, "ww")
 			}
 			if err := os.MkdirAll(writable, 0o777); err != nil {
